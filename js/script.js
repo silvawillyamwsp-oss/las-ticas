@@ -3,6 +3,8 @@
 
   const WHATSAPP_NUMBER = '551146474532';
   const DATA_URL = 'data/galeria.json';
+  const FALLBACK_IMAGE = 'assets/logo-lasticas.jpg';
+  const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg', 'bmp'];
 
   const DEFAULT_CATEGORIES = [
     { id: 'fineline', label: 'Fine Line & Floral', badge: 'Fine Line', service: 'Tatuagem' },
@@ -182,6 +184,70 @@
       .replace(/"/g, '&quot;');
   }
 
+  function isValidImageSource(src) {
+    const value = String(src || '').trim();
+    if (!value) return false;
+    return !value.toLowerCase().startsWith('javascript:');
+  }
+
+  function buildImageCandidates(rawSrc, itemId, index) {
+    const clean = String(rawSrc || '').trim();
+    if (!isValidImageSource(clean)) {
+      return [FALLBACK_IMAGE];
+    }
+
+    if (
+      clean.startsWith('data:image/') ||
+      clean.startsWith('blob:') ||
+      clean.startsWith('http://') ||
+      clean.startsWith('https://')
+    ) {
+      return [clean, FALLBACK_IMAGE];
+    }
+
+    const [pathWithoutQuery, existingQuery] = clean.split('?');
+    const querySuffix = existingQuery
+      ? `?${existingQuery}`
+      : `?v=${encodeURIComponent(itemId || index)}`;
+
+    const candidates = [`${pathWithoutQuery}${querySuffix}`];
+    const match = pathWithoutQuery.match(/^(.*)\.([a-zA-Z0-9]+)$/);
+
+    if (match) {
+      const basePath = match[1];
+      const currentExt = match[2].toLowerCase();
+
+      for (const ext of IMAGE_EXTENSIONS) {
+        if (ext !== currentExt) {
+          candidates.push(`${basePath}.${ext}${querySuffix}`);
+        }
+      }
+    }
+
+    candidates.push(FALLBACK_IMAGE);
+    return [...new Set(candidates)];
+  }
+
+  function applyImageWithFallback(imgEl, candidates, altText) {
+    if (!imgEl) return;
+    const queue = [...candidates];
+    let step = 0;
+
+    function tryNext() {
+      if (step >= queue.length) {
+        imgEl.onerror = null;
+        imgEl.src = FALLBACK_IMAGE;
+        return;
+      }
+      const nextSrc = queue[step++];
+      imgEl.onerror = tryNext;
+      imgEl.src = nextSrc;
+    }
+
+    imgEl.alt = altText || 'Imagem da galeria LAS TICAS';
+    tryNext();
+  }
+
   function normalizeGalleryData(raw) {
     const categories =
       Array.isArray(raw?.categories) && raw.categories.length
@@ -242,13 +308,10 @@
       .map((item, index) => {
         const catObj = categoryMap.get(item.category);
         const badge = catObj?.badge || item.category || 'Galeria';
-        const cacheBustedSrc = item.image
-          ? `${item.image}${item.image.includes('?') ? '&' : '?'}v=${encodeURIComponent(item.id || index)}`
-          : 'assets/logo-lasticas.jpg';
 
         return `
           <article class="gallery-card" data-index="${index}" data-category="${escapeHtml(item.category)}" data-service="${escapeHtml(item.service)}" data-title="${escapeHtml(item.title)}" data-desc="${escapeHtml(item.description)}">
-            <img src="${escapeHtml(cacheBustedSrc)}" alt="${escapeHtml(item.alt)}" loading="lazy" onerror="this.onerror=null;this.src='assets/logo-lasticas.jpg';" />
+            <img data-gallery-img="true" src="${escapeHtml(FALLBACK_IMAGE)}" alt="${escapeHtml(item.alt)}" loading="lazy" />
             <div class="gallery-hover">
               <span class="badge-cat">${escapeHtml(badge)}</span>
               <h4>${escapeHtml(item.title)}</h4>
@@ -258,6 +321,13 @@
         `;
       })
       .join('');
+
+    galleryGrid.querySelectorAll('.gallery-card').forEach((card, index) => {
+      const item = visibleItems[index];
+      const imgEl = card.querySelector('img[data-gallery-img="true"]');
+      const candidates = buildImageCandidates(item?.image, item?.id, index);
+      applyImageWithFallback(imgEl, candidates, item?.alt || item?.title);
+    });
   }
 
   function openLightbox(index) {
@@ -266,8 +336,8 @@
     const item = visibleItems[currentLightboxIndex];
 
     if (lightboxImg) {
-      lightboxImg.src = item.image || 'assets/logo-lasticas.jpg';
-      lightboxImg.alt = item.alt || item.title;
+      const candidates = buildImageCandidates(item.image, item.id, currentLightboxIndex);
+      applyImageWithFallback(lightboxImg, candidates, item.alt || item.title);
     }
     if (lightboxCounter) {
       lightboxCounter.textContent = `${currentLightboxIndex + 1} / ${visibleItems.length}`;
