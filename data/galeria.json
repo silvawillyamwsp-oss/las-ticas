@@ -1,10 +1,10 @@
 {
-  "updatedAt": "2026-12-05T18:58:08.536Z",
+  "updatedAt": "2026-12-05T19:33:30.643Z",
   "categories": [
     {
       "id": "fineline",
       "label": "Fine Line & Floral",
-      "badge": "Fine Line",
+      "badge": "Fine Line & Floral",
       "service": "Tatuagem"
     },
     {
@@ -24,42 +24,9 @@
       "label": "Teste 4",
       "badge": "Teste 4",
       "service": "Tatuagem"
-    },
-    {
-      "id": "teste-5",
-      "label": "Teste 5",
-      "badge": "Teste 5",
-      "service": "Tatuagem"
     }
   ],
   "items": [
-    {
-      "id": "testando-de-novo-6932",
-      "title": "Testando de novo",
-      "category": "teste-5",
-      "service": "Tatuagem",
-      "image": "assets/galeria/testando-de-novo-1910.jpg",
-      "alt": "Testando de novo",
-      "description": "Mais um teste"
-    },
-    {
-      "id": "testando-de-novo-2995",
-      "title": "Testando de novo",
-      "category": "teste-4",
-      "service": "Tatuagem",
-      "image": "assets/galeria/testando-de-novo-7619.jpg",
-      "alt": "Testando de novo",
-      "description": "Mais um teste"
-    },
-    {
-      "id": "testei-9018",
-      "title": "Testei",
-      "category": "teste-4",
-      "service": "Tatuagem",
-      "image": "assets/galeria/testei-3723.jpg",
-      "alt": "Testei",
-      "description": "Testando"
-    },
     {
       "id": "teste-5-4255",
       "title": "Teste 5",
@@ -83,8 +50,8 @@
       "title": "Floral & Folhagens",
       "category": "fineline",
       "service": "Tatuagem",
-      "image": "assets/galeria/tattoo-floral.jpg",
-      "alt": "Tatuagem floral no braço",
+      "image": "assets/galeria/floral-folhagens-6619.jpg",
+      "alt": "Floral & Folhagens",
       "description": "Composição orgânica com traços delicados."
     },
     {
