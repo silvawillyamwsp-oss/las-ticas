@@ -96,7 +96,7 @@
     }
   ];
 
-  // Referências alinhadas com o admin.html
+  // Referências de elementos do admin.html
   const loginSection = document.getElementById('loginSection') || document.getElementById('loginScreen');
   const dashboardSection =
     document.getElementById('dashboardSection') ||
@@ -150,6 +150,7 @@
   };
   let pendingImageBase64 = null;
   let generatedImagePath = 'assets/galeria/nova-arte.jpg';
+  let draggedItemId = null;
 
   function slugify(text) {
     return (
@@ -162,51 +163,98 @@
     );
   }
 
-  function showToast(message, type = 'success') {
-    let toast = document.getElementById('adminToastNotice');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'adminToastNotice';
-      Object.assign(toast.style, {
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  // Mensagem centralizada no meio da tela
+  function showCenterModalMessage(message, type = 'success', duration = 3200) {
+    let overlay = document.getElementById('adminCenterModalOverlay');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = 'adminCenterModalOverlay';
+      Object.assign(overlay.style, {
         position: 'fixed',
-        bottom: '24px',
-        right: '24px',
-        zIndex: '9999',
-        padding: '14px 20px',
-        borderRadius: '10px',
-        fontWeight: '700',
-        fontSize: '0.95rem',
-        letterSpacing: '0.03em',
-        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
-        transition: 'opacity 0.25s ease, transform 0.25s ease',
-        maxWidth: '90vw'
+        inset: '0',
+        background: 'rgba(0, 0, 0, 0.65)',
+        display: 'none',
+        alignItems: 'center',
+        justifyContent: 'center',
+        zIndex: '10000',
+        padding: '20px'
       });
-      document.body.appendChild(toast);
+
+      const box = document.createElement('div');
+      box.id = 'adminCenterModalBox';
+      Object.assign(box.style, {
+        padding: '28px 36px',
+        borderRadius: '14px',
+        fontWeight: '700',
+        fontSize: '1.2rem',
+        letterSpacing: '0.04em',
+        textAlign: 'center',
+        color: '#ffffff',
+        boxShadow: '0 20px 50px rgba(0, 0, 0, 0.6)',
+        maxWidth: '92vw',
+        border: '1px solid rgba(255, 255, 255, 0.2)',
+        cursor: 'pointer'
+      });
+
+      overlay.appendChild(box);
+      overlay.addEventListener('click', () => {
+        overlay.style.display = 'none';
+      });
+      document.body.appendChild(overlay);
     }
 
-    toast.textContent = message;
-    toast.style.background = type === 'error' ? '#b91c1c' : '#15803d';
-    toast.style.color = '#ffffff';
-    toast.style.opacity = '1';
-    toast.style.transform = 'translateY(0)';
+    const box = document.getElementById('adminCenterModalBox');
+    if (box) {
+      box.textContent = message;
+      if (type === 'error') {
+        box.style.background = '#b91c1c';
+      } else if (type === 'info') {
+        box.style.background = '#1e293b';
+      } else {
+        box.style.background = '#15803d';
+      }
+    }
 
-    clearTimeout(toast._hideTimer);
-    toast._hideTimer = setTimeout(() => {
-      toast.style.opacity = '0';
-      toast.style.transform = 'translateY(10px)';
-    }, 5000);
+    overlay.style.display = 'flex';
+    clearTimeout(overlay._hideTimer);
+    overlay._hideTimer = setTimeout(() => {
+      overlay.style.display = 'none';
+    }, duration);
   }
 
   function showStatus(message, type = 'info') {
-    if (!statusBanner) return;
-    statusBanner.textContent = message;
-    statusBanner.className = `status-banner show ${type}`;
+    if (statusBanner) {
+      statusBanner.textContent = message;
+      statusBanner.className = `status-banner show ${type}`;
+    }
   }
 
   function clearStatus() {
     if (!statusBanner) return;
     statusBanner.textContent = '';
     statusBanner.className = 'status-banner';
+  }
+
+  function enableAllAdminControls() {
+    if (!dashboardSection) return;
+    dashboardSection.querySelectorAll('input, select, textarea, button').forEach((el) => {
+      if (el.id !== 'publishOnlineBtn' && el.id !== 'publishGitHubBtn') {
+        el.disabled = false;
+        el.removeAttribute('disabled');
+        el.removeAttribute('readonly');
+      }
+    });
+    if (itemImagePathInput) {
+      itemImagePathInput.readOnly = false;
+    }
   }
 
   function normalizeState(raw) {
@@ -253,7 +301,7 @@
       };
       localStorage.setItem(DATA_KEY, JSON.stringify(serializable));
     } catch {
-      // Ignora erro de quota no localStorage
+      // Ignora erro de quota
     }
   }
 
@@ -264,7 +312,7 @@
         state = normalizeState(JSON.parse(saved));
         return;
       } catch {
-        // Continua para data/galeria.json
+        // Continua para carregar do JSON remoto
       }
     }
 
@@ -277,7 +325,7 @@
         return;
       }
     } catch {
-      // Fallback para dados padrão
+      // Fallback
     }
 
     state = normalizeState({ categories: DEFAULT_CATEGORIES, items: DEFAULT_ITEMS });
@@ -285,7 +333,7 @@
 
   function renderCategoryOptions() {
     const optionsHtml = state.categories
-      .map((c) => `<option value="${c.id}">${c.label}</option>`)
+      .map((c) => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.label)}</option>`)
       .join('');
 
     if (itemCategorySelect) {
@@ -308,13 +356,14 @@
       categoryListEl.innerHTML = state.categories
         .map((c) => {
           const count = state.items.filter((i) => i.category === c.id).length;
-          const canDelete = state.categories.length > 1 && count === 0;
+          const canDelete = state.categories.length > 1;
           return `
-            <div class="category-chip">
-              <span><strong>${c.label}</strong> (${c.badge} • ${c.service}) — ${count}</span>
+            <div class="category-chip" style="display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,0.08);margin:4px;">
+              <span><strong>${escapeHtml(c.label)}</strong> (${escapeHtml(c.badge)} • ${escapeHtml(c.service)}) — ${count}</span>
+              <button type="button" class="chip-edit" data-edit-cat="${escapeHtml(c.id)}" title="Editar categoria" style="background:none;border:none;color:#facc15;cursor:pointer;font-weight:700;padding:2px 4px;">Editar</button>
               ${
                 canDelete
-                  ? `<button type="button" class="chip-remove" data-remove-cat="${c.id}" title="Remover categoria">&times;</button>`
+                  ? `<button type="button" class="chip-remove" data-remove-cat="${escapeHtml(c.id)}" title="Excluir categoria" style="background:none;border:none;color:#f87171;cursor:pointer;font-weight:700;font-size:1.1rem;line-height:1;">&times;</button>`
                   : ''
               }
             </div>
@@ -359,10 +408,37 @@
     }
   }
 
+  function moveItem(itemId, direction) {
+    const idx = state.items.findIndex((i) => i.id === itemId);
+    if (idx === -1) return;
+    const targetIdx = idx + direction;
+    if (targetIdx < 0 || targetIdx >= state.items.length) return;
+
+    const [moved] = state.items.splice(idx, 1);
+    state.items.splice(targetIdx, 0, moved);
+    saveLocalState();
+    renderCards();
+    showStatus('Ordem atualizada. Clique em "Publicar Online" para aplicar no site.', 'info');
+  }
+
+  function reorderItemsById(sourceId, targetId) {
+    if (!sourceId || !targetId || sourceId === targetId) return;
+    const fromIdx = state.items.findIndex((i) => i.id === sourceId);
+    const toIdx = state.items.findIndex((i) => i.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const [moved] = state.items.splice(fromIdx, 1);
+    state.items.splice(toIdx, 0, moved);
+    saveLocalState();
+    renderCards();
+    showStatus('Ordem atualizada. Clique em "Publicar Online" para aplicar no site.', 'info');
+  }
+
   function renderCards() {
     if (!adminCardsGrid) return;
     const filterCat = adminFilterSelect?.value || 'all';
     const query = (adminSearchInput?.value || '').trim().toLowerCase();
+    const isUnfiltered = filterCat === 'all' && !query;
 
     const filtered = state.items.filter((item) => {
       const matchCat = filterCat === 'all' || item.category === filterCat;
@@ -386,26 +462,40 @@
 
     adminCardsGrid.innerHTML = filtered
       .map((item) => {
+        const globalIdx = state.items.findIndex((i) => i.id === item.id);
         const catObj = state.categories.find((c) => c.id === item.category);
         const badgeLabel = catObj?.badge || item.category;
         const hasPendingBadge = item.pendingFile
-          ? '<span class="tag-pending">Nova imagem pendente</span>'
+          ? '<span class="tag-pending">Alteração pendente</span>'
           : '';
+        const imgSrc = item.pendingFile
+          ? `data:image/jpeg;base64,${item.pendingFile}`
+          : item.image;
+
+        const isFirst = globalIdx === 0;
+        const isLast = globalIdx === state.items.length - 1;
 
         return `
-          <article class="admin-item-card" data-id="${item.id}">
+          <article class="admin-item-card" data-id="${escapeHtml(item.id)}" draggable="${isUnfiltered ? 'true' : 'false'}">
             <div class="admin-item-thumb">
-              <img src="${item.image}" alt="${item.alt}" loading="lazy" onerror="this.src='assets/logo-lasticas.jpg'" />
-              <span class="badge-cat">${badgeLabel}</span>
+              <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.alt)}" loading="lazy" onerror="this.src='assets/logo-lasticas.jpg'" />
+              <span class="badge-cat">${escapeHtml(badgeLabel)}</span>
               ${hasPendingBadge}
             </div>
             <div class="admin-item-body">
-              <h4>${item.title}</h4>
-              ${item.description ? `<p>${item.description}</p>` : ''}
-              <small class="item-path">${item.image}</small>
-              <div class="admin-item-actions">
-                <button type="button" class="btn btn-sm btn-outline" data-edit="${item.id}">Editar</button>
-                <button type="button" class="btn btn-sm btn-danger" data-delete="${item.id}">Excluir</button>
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+                <small style="opacity:0.75;">Posição #${globalIdx + 1}</small>
+                <div style="display:flex;gap:4px;">
+                  <button type="button" class="btn btn-sm btn-outline" data-move-up="${escapeHtml(item.id)}" ${isFirst ? 'disabled' : ''} title="Mover para antes">↑</button>
+                  <button type="button" class="btn btn-sm btn-outline" data-move-down="${escapeHtml(item.id)}" ${isLast ? 'disabled' : ''} title="Mover para depois">↓</button>
+                </div>
+              </div>
+              <h4>${escapeHtml(item.title)}</h4>
+              ${item.description ? `<p>${escapeHtml(item.description)}</p>` : ''}
+              <small class="item-path">${escapeHtml(item.image)}</small>
+              <div class="admin-item-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+                <button type="button" class="btn btn-sm btn-outline" data-edit="${escapeHtml(item.id)}">Editar</button>
+                <button type="button" class="btn btn-sm btn-danger" data-delete="${escapeHtml(item.id)}">Excluir</button>
               </div>
             </div>
           </article>
@@ -465,7 +555,7 @@
   async function publishToServer() {
     const password = getActivePassword();
     if (!password) {
-      showStatus('Sessão expirada. Faça login novamente para publicar.', 'error');
+      showCenterModalMessage('Sessão expirada. Faça login novamente.', 'error');
       return;
     }
 
@@ -507,7 +597,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           password,
-          commitMessage: 'Atualiza galeria e categorias via painel LAS TICAS',
+          commitMessage: 'Atualiza galeria, categorias e ordem via painel LAS TICAS',
           files: filesToUpload
         })
       });
@@ -523,10 +613,10 @@
       renderCards();
 
       showStatus('NOVA IMAGEM ADICIONADA', 'success');
-      showToast('NOVA IMAGEM ADICIONADA', 'success');
+      showCenterModalMessage('NOVA IMAGEM ADICIONADA', 'success', 3500);
     } catch (err) {
       showStatus(`Erro ao publicar: ${err.message}`, 'error');
-      showToast(`Erro ao publicar: ${err.message}`, 'error');
+      showCenterModalMessage(`Erro ao publicar: ${err.message}`, 'error', 4500);
     } finally {
       if (publishGitHubBtn) {
         publishGitHubBtn.disabled = false;
@@ -553,6 +643,7 @@
       dashboardSection.classList.remove('hidden');
     }
 
+    enableAllAdminControls();
     clearStatus();
     renderCategoryOptions();
     renderCards();
@@ -567,7 +658,7 @@
     window.location.href = 'index.html';
   }
 
-  // Eventos de autenticação
+  // Login e Logout
   loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const typedPass = (adminPasswordInput?.value || '').trim();
@@ -576,7 +667,7 @@
         loginError.textContent = 'Senha incorreta.';
         loginError.style.display = 'block';
       } else {
-        alert('Senha incorreta.');
+        showCenterModalMessage('Senha incorreta.', 'error');
       }
       return;
     }
@@ -587,7 +678,7 @@
 
   logoutBtn?.addEventListener('click', exitToHomePage);
 
-  // Eventos do formulário de itens
+  // Formulário de Adicionar / Editar Item
   itemTitleInput?.addEventListener('input', () => {
     updateAutoPath();
     updatePreview();
@@ -616,9 +707,9 @@
         itemImagePathInput.value = generatedImagePath;
       }
       updatePreview();
-      showStatus('Imagem otimizada em .jpg pronta para publicação.', 'info');
+      showStatus('Nova imagem carregada e otimizada. Clique em salvar para aplicar.', 'info');
     } catch {
-      showStatus('Não foi possível processar a imagem selecionada.', 'error');
+      showCenterModalMessage('Não foi possível processar a imagem selecionada.', 'error');
     }
   });
 
@@ -626,7 +717,7 @@
     e.preventDefault();
     const title = (itemTitleInput?.value || '').trim();
     if (!title) {
-      showStatus('Informe o título da obra.', 'error');
+      showCenterModalMessage('Informe o título da obra.', 'error');
       return;
     }
 
@@ -656,7 +747,8 @@
           description: descVal,
           pendingFile: pendingImageBase64 || state.items[idx].pendingFile || null
         };
-        showStatus('Item atualizado localmente. Clique em "Publicar Online" para enviar ao site.', 'info');
+        showStatus('Imagem editada localmente. Clique em "Publicar Online" para enviar ao site.', 'success');
+        showCenterModalMessage('ALTERAÇÃO SALVA! Clique em Publicar Online.', 'success', 2600);
       }
     } else {
       const uniqueId = `${slug}-${Date.now().toString().slice(-4)}`;
@@ -670,7 +762,8 @@
         description: descVal,
         pendingFile: pendingImageBase64 || null
       });
-      showStatus('Novo item adicionado localmente. Clique em "Publicar Online" para enviar ao site.', 'info');
+      showStatus('Item adicionado localmente. Clique em "Publicar Online" para enviar ao site.', 'success');
+      showCenterModalMessage('ITEM ADICIONADO! Clique em Publicar Online.', 'success', 2600);
     }
 
     saveLocalState();
@@ -681,8 +774,20 @@
 
   cancelEditBtn?.addEventListener('click', resetForm);
 
-  // Ações nos cartões (Editar / Excluir)
+  // Ações nos cartões (Editar, Excluir, Mover ↑/↓)
   adminCardsGrid?.addEventListener('click', (e) => {
+    const moveUpBtn = e.target.closest('[data-move-up]');
+    if (moveUpBtn) {
+      moveItem(moveUpBtn.getAttribute('data-move-up'), -1);
+      return;
+    }
+
+    const moveDownBtn = e.target.closest('[data-move-down]');
+    if (moveDownBtn) {
+      moveItem(moveDownBtn.getAttribute('data-move-down'), 1);
+      return;
+    }
+
     const editBtn = e.target.closest('[data-edit]');
     if (editBtn) {
       const id = editBtn.getAttribute('data-edit');
@@ -698,7 +803,7 @@
       generatedImagePath = item.image;
       pendingImageBase64 = item.pendingFile || null;
 
-      if (formTitle) formTitle.textContent = 'Editar Item';
+      if (formTitle) formTitle.textContent = `Editando: ${item.title}`;
       if (cancelEditBtn) cancelEditBtn.style.display = 'inline-flex';
       updatePreview();
       itemForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -716,12 +821,39 @@
         saveLocalState();
         renderCategoryOptions();
         renderCards();
-        showStatus('Item removido localmente. Clique em "Publicar Online" para salvar no site.', 'info');
+        showStatus('Item excluído localmente. Clique em "Publicar Online" para salvar no site.', 'info');
+        showCenterModalMessage('ITEM EXCLUÍDO!', 'info', 2200);
       }
     }
   });
 
-  // Gestão de categorias
+  // Arrastar e soltar (Drag & Drop) para reorganizar imagens
+  adminCardsGrid?.addEventListener('dragstart', (e) => {
+    const card = e.target.closest('.admin-item-card');
+    if (!card) return;
+    draggedItemId = card.getAttribute('data-id');
+    card.style.opacity = '0.5';
+  });
+
+  adminCardsGrid?.addEventListener('dragend', (e) => {
+    const card = e.target.closest('.admin-item-card');
+    if (card) card.style.opacity = '1';
+    draggedItemId = null;
+  });
+
+  adminCardsGrid?.addEventListener('dragover', (e) => {
+    e.preventDefault();
+  });
+
+  adminCardsGrid?.addEventListener('drop', (e) => {
+    e.preventDefault();
+    const targetCard = e.target.closest('.admin-item-card');
+    if (!targetCard || !draggedItemId) return;
+    const targetId = targetCard.getAttribute('data-id');
+    reorderItemsById(draggedItemId, targetId);
+  });
+
+  // Criar, Editar e Excluir Categorias
   categoryForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const label = (newCatLabelInput?.value || '').trim();
@@ -732,7 +864,7 @@
 
     const id = slugify(label);
     if (state.categories.some((c) => c.id === id)) {
-      showStatus('Essa categoria já existe.', 'error');
+      showCenterModalMessage('Essa categoria já existe.', 'error');
       return;
     }
 
@@ -742,20 +874,81 @@
     renderCards();
     categoryForm.reset();
     showStatus(`Categoria "${label}" criada.`, 'success');
+    showCenterModalMessage('CATEGORIA CRIADA!', 'success', 2200);
   });
 
   categoryListEl?.addEventListener('click', (e) => {
-    const removeBtn = e.target.closest('[data-remove-cat]');
-    if (!removeBtn) return;
-    const catId = removeBtn.getAttribute('data-remove-cat');
-    const inUse = state.items.some((i) => i.category === catId);
-    if (inUse || state.categories.length <= 1) return;
+    const editCatBtn = e.target.closest('[data-edit-cat]');
+    if (editCatBtn) {
+      const catId = editCatBtn.getAttribute('data-edit-cat');
+      const cat = state.categories.find((c) => c.id === catId);
+      if (!cat) return;
 
-    state.categories = state.categories.filter((c) => c.id !== catId);
-    saveLocalState();
-    renderCategoryOptions();
-    renderCards();
-    showStatus('Categoria removida.', 'info');
+      const newLabel = prompt('Novo nome da categoria:', cat.label);
+      if (newLabel === null) return;
+      const trimmedLabel = newLabel.trim();
+      if (!trimmedLabel) return;
+
+      const newBadge = prompt('Texto curto da etiqueta (badge):', cat.badge || trimmedLabel);
+      if (newBadge === null) return;
+
+      const newServiceInput = prompt(
+        'Serviço vinculado (digite Tatuagem ou Piercing):',
+        cat.service
+      );
+      if (newServiceInput === null) return;
+      const normalizedService =
+        newServiceInput.trim().toLowerCase() === 'piercing' ? 'Piercing' : 'Tatuagem';
+
+      cat.label = trimmedLabel;
+      cat.badge = newBadge.trim() || trimmedLabel;
+      cat.service = normalizedService;
+
+      state.items = state.items.map((item) =>
+        item.category === cat.id ? { ...item, service: normalizedService } : item
+      );
+
+      saveLocalState();
+      renderCategoryOptions();
+      renderCards();
+      showStatus(`Categoria "${cat.label}" atualizada. Clique em "Publicar Online".`, 'info');
+      showCenterModalMessage('CATEGORIA ATUALIZADA!', 'success', 2200);
+      return;
+    }
+
+    const removeBtn = e.target.closest('[data-remove-cat]');
+    if (removeBtn) {
+      const catId = removeBtn.getAttribute('data-remove-cat');
+      if (state.categories.length <= 1) {
+        showCenterModalMessage('É necessário manter pelo menos uma categoria.', 'error');
+        return;
+      }
+
+      const cat = state.categories.find((c) => c.id === catId);
+      const itemsInCat = state.items.filter((i) => i.category === catId);
+      const fallbackCat = state.categories.find((c) => c.id !== catId);
+
+      const confirmMsg = itemsInCat.length
+        ? `A categoria "${cat?.label}" possui ${itemsInCat.length} imagem(ns). Ao excluir, elas serão movidas para "${fallbackCat?.label}". Continuar?`
+        : `Excluir a categoria "${cat?.label}"?`;
+
+      if (!confirm(confirmMsg)) return;
+
+      state.categories = state.categories.filter((c) => c.id !== catId);
+      if (fallbackCat && itemsInCat.length) {
+        state.items = state.items.map((item) =>
+          item.category === catId
+            ? { ...item, category: fallbackCat.id, service: fallbackCat.service }
+            : item
+        );
+      }
+
+      saveLocalState();
+      renderCategoryOptions();
+      renderCards();
+      showStatus('Categoria excluída. Clique em "Publicar Online" para salvar no site.', 'info');
+      showCenterModalMessage('CATEGORIA EXCLUÍDA!', 'info', 2200);
+    }
   });
 
   // Filtros e pesquisa
@@ -788,8 +981,9 @@
       renderCategoryOptions();
       renderCards();
       showStatus('JSON importado com sucesso.', 'success');
+      showCenterModalMessage('JSON IMPORTADO!', 'success', 2200);
     } catch {
-      showStatus('Arquivo JSON inválido.', 'error');
+      showCenterModalMessage('Arquivo JSON inválido.', 'error');
     } finally {
       importJsonInput.value = '';
     }
