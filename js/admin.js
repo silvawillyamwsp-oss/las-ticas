@@ -96,24 +96,28 @@
     }
   ];
 
-  // Elementos da UI (todos tratados como opcionais)
-  const loginScreen = document.getElementById('loginScreen');
-  const adminPanel = document.getElementById('adminPanel');
+  // Referências alinhadas com o admin.html
+  const loginSection = document.getElementById('loginSection') || document.getElementById('loginScreen');
+  const dashboardSection =
+    document.getElementById('dashboardSection') ||
+    document.getElementById('adminPanel') ||
+    document.getElementById('adminPanelContainer');
+
   const loginForm = document.getElementById('loginForm');
   const adminPasswordInput = document.getElementById('adminPassword');
   const loginError = document.getElementById('loginError');
   const logoutBtn = document.getElementById('logoutBtn');
 
   const statusBanner = document.getElementById('statusBanner');
-  const itemForm = document.getElementById('itemForm');
-  const itemIdInput = document.getElementById('itemId');
+  const itemForm = document.getElementById('galleryForm') || document.getElementById('itemForm');
+  const itemIdInput = document.getElementById('editId') || document.getElementById('itemId');
   const itemTitleInput = document.getElementById('itemTitle');
   const itemCategorySelect = document.getElementById('itemCategory');
   const itemServiceSelect = document.getElementById('itemService');
-  const itemImageFileInput = document.getElementById('itemImageFile');
-  const itemImagePathInput = document.getElementById('itemImagePath');
+  const itemImageFileInput = document.getElementById('itemFile') || document.getElementById('itemImageFile');
+  const itemImagePathInput = document.getElementById('itemImage') || document.getElementById('itemImagePath');
   const itemDescInput = document.getElementById('itemDesc');
-  const formTitle = document.getElementById('formTitle');
+  const formTitle = document.getElementById('formHeading') || document.getElementById('formTitle');
   const cancelEditBtn = document.getElementById('cancelEditBtn');
   const previewImg = document.getElementById('previewImg');
   const previewBadge = document.getElementById('previewBadge');
@@ -121,19 +125,23 @@
   const previewDesc = document.getElementById('previewDesc');
 
   const categoryForm = document.getElementById('categoryForm');
-  const newCatLabelInput = document.getElementById('newCatLabel');
+  const newCatLabelInput = document.getElementById('newCategoryName') || document.getElementById('newCatLabel');
   const newCatBadgeInput = document.getElementById('newCatBadge');
   const newCatServiceSelect = document.getElementById('newCatService');
-  const categoryListEl = document.getElementById('categoryList');
+  const categoryListEl =
+    document.getElementById('categoryChips') ||
+    document.getElementById('categoriesContainer') ||
+    document.getElementById('categoryList');
 
   const adminCardsGrid = document.getElementById('adminCardsGrid');
   const adminFilterSelect = document.getElementById('adminFilterCategory');
   const adminSearchInput = document.getElementById('adminSearch');
   const totalCountEl = document.getElementById('totalCount');
 
-  const exportJsonBtn = document.getElementById('exportJsonBtn');
+  const exportJsonBtn = document.getElementById('downloadJsonBtn') || document.getElementById('exportJsonBtn');
   const importJsonInput = document.getElementById('importJsonInput');
-  const publishGitHubBtn = document.getElementById('publishGitHubBtn');
+  const publishGitHubBtn =
+    document.getElementById('publishOnlineBtn') || document.getElementById('publishGitHubBtn');
   const resetDefaultBtn = document.getElementById('resetDefaultBtn');
 
   let state = {
@@ -221,7 +229,7 @@
         state = normalizeState(JSON.parse(saved));
         return;
       } catch {
-        // Ignora JSON inválido e tenta carregar de data/galeria.json
+        // Continua para data/galeria.json
       }
     }
 
@@ -500,8 +508,16 @@
     if (passwordUsed) {
       sessionStorage.setItem(PASS_KEY, passwordUsed);
     }
-    if (loginScreen) loginScreen.style.display = 'none';
-    if (adminPanel) adminPanel.style.display = 'block';
+
+    if (loginSection) {
+      loginSection.style.setProperty('display', 'none', 'important');
+      loginSection.classList.add('hidden');
+    }
+
+    if (dashboardSection) {
+      dashboardSection.style.setProperty('display', 'block', 'important');
+      dashboardSection.classList.remove('hidden');
+    }
 
     clearStatus();
     renderCategoryOptions();
@@ -513,8 +529,17 @@
   function lockPanel() {
     sessionStorage.removeItem(AUTH_KEY);
     sessionStorage.removeItem(PASS_KEY);
-    if (adminPanel) adminPanel.style.display = 'none';
-    if (loginScreen) loginScreen.style.display = 'flex';
+
+    if (dashboardSection) {
+      dashboardSection.style.setProperty('display', 'none', 'important');
+      dashboardSection.classList.add('hidden');
+    }
+
+    if (loginSection) {
+      loginSection.style.setProperty('display', 'flex', 'important');
+      loginSection.classList.remove('hidden');
+    }
+
     if (adminPasswordInput) adminPasswordInput.value = '';
   }
 
@@ -526,6 +551,8 @@
       if (loginError) {
         loginError.textContent = 'Senha incorreta.';
         loginError.style.display = 'block';
+      } else {
+        alert('Senha incorreta.');
       }
       return;
     }
@@ -581,7 +608,11 @@
     const catId = itemCategorySelect?.value || state.categories[0]?.id;
     const catObj = state.categories.find((c) => c.id === catId) || state.categories[0];
     const slug = slugify(title);
-    const rawPath = (itemImagePathInput?.value || generatedImagePath || `assets/galeria/${slug}.jpg`).trim();
+    const rawPath = (
+      itemImagePathInput?.value ||
+      generatedImagePath ||
+      `assets/galeria/${slug}.jpg`
+    ).trim();
     const imagePath = rawPath.replace(/\.[^/.]+$/, '.jpg');
     const serviceVal = itemServiceSelect?.value || catObj?.service || 'Tatuagem';
     const descVal = (itemDescInput?.value || '').trim();
