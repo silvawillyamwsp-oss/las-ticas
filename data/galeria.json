@@ -1,13 +1,13 @@
 [
   {
-    "id": "1",
-    "title": "Floral & Folhagens",
+    "id": "1796431501822",
+    "title": "Flores",
     "category": "fineline",
     "badge": "Fine Line",
     "service": "Tatuagem",
-    "image": "assets/galeria/tattoo-floral.jpg",
-    "alt": "Tatuagem floral no braço",
-    "desc": "Composição orgânica com traços delicados."
+    "image": "assets/galeria/flores-1796431502110.jpg",
+    "alt": "Flores",
+    "desc": "Traço fino"
   },
   {
     "id": "2",
@@ -48,16 +48,6 @@
     "image": "assets/galeria/tattoo-mandala.jpg",
     "alt": "Tatuagem de mandala no braço",
     "desc": "Detalhes geométricos e preenchimento em preto."
-  },
-  {
-    "id": "6",
-    "title": "Serpente & Flores",
-    "category": "fineline",
-    "badge": "Fine Line",
-    "service": "Tatuagem",
-    "image": "assets/galeria/tattoo-serpente.jpg",
-    "alt": "Tatuagem de serpente com flores",
-    "desc": "Movimento, traço fino e contraste equilibrado."
   },
   {
     "id": "7",
