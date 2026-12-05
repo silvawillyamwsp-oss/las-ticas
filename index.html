@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LAS TICAS | Tattoo & Piercing Studio</title>
+  <meta name="description" content="LAS TICAS Tattoo & Piercing — Arte na pele com personalidade street e delicadeza feminina." />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Montserrat:wght@300;400;600&family=Oswald:wght@600;700&family=Special+Elite&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="#inicio" class="brand">
+        <span class="brand-box">LAS TICAS</span>
+        <span class="brand-sub">Tattoo &amp; Piercing</span>
+      </a>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="#sobre">O Estúdio</a>
+        <a href="#servicos">Especialidades</a>
+        <a href="#portfolio">Galeria</a>
+        <a href="#cuidados">Cuidados</a>
+        <a href="#agendar" class="btn-nav">Agendar</a>
+      </nav>
+
+      <button class="menu-toggle" id="menuToggle" aria-label="Abrir menu" aria-expanded="false">
+        <i class="fas fa-bars"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- HERO / BANNER -->
+  <section class="hero" id="inicio">
+    <div class="hero-banner-wrapper">
+      <img src="assets/banner-hero.jpg" alt="Banner LAS TICAS Tattoo & Piercing" class="hero-banner-img" />
+      <div class="hero-overlay"></div>
+    </div>
+
+    <div class="container hero-cta-box">
+      <p class="hero-tag">TATTOO • PIERCING • STREET &amp; DELICADO</p>
+      <h1>
+        <span style="display: block;">Sua pele conta a sua história.</span>
+        <span style="display: block;">Nós eternizamos com arte.</span>
+      </h1>
+      <div class="hero-buttons">
+        <a href="#agendar" class="btn btn-primary">
+          <i class="fab fa-whatsapp"></i> Solicitar Orçamento
+        </a>
+        <a href="#portfolio" class="btn btn-outline">Explorar Galeria</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- SOBRE -->
+  <section class="section about" id="sobre">
+    <div class="container about-grid">
+      <div class="about-image">
+        <div class="polaroid-frame">
+          <img src="assets/logo-lasticas.jpg" alt="Logo LAS TICAS Tattoo & Piercing" />
+          <span class="polaroid-caption">@lasticas_studio</span>
+        </div>
+      </div>
+
+      <div class="about-text">
+        <span class="section-label">NOSSA ESSÊNCIA</span>
+        <h2>Onde a atitude <span class="street-highlight">STREET</span> encontra a <span class="delicate-highlight">delicadeza feminina</span>.</h2>
+        <p>
+          O <strong>LAS TICAS</strong> reúne profissionais de tatuagem e body piercing em um ambiente seguro, acolhedor e autoral — equilibrando o peso urbano das ruas com o cuidado e a sensibilidade de cada traço e joia.
+        </p>
+        <ul class="about-features">
+          <li><i class="fas fa-shield-alt"></i> Biossegurança rigorosa e materiais esterilizados/descartáveis</li>
+          <li><i class="fas fa-gem"></i> Curadoria de joias em titânio e composições auriculares</li>
+          <li><i class="fas fa-pen-nib"></i> Projetos exclusivos: Fine Line, Floral, Blackwork e Piercing</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ESPECIALIDADES -->
+  <section class="section services" id="servicos">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-label">ESPECIALIDADES</span>
+        <h2>Tattoo &amp; Body Piercing</h2>
+      </div>
+
+      <div class="services-grid">
+        <div class="service-card">
+          <div class="card-badge">TATTOO</div>
+          <h3>Tatuagem Autoral &amp; Fine Line</h3>
+          <p>Criações pensadas para o seu corpo e estilo, unindo traços precisos, florais, composições sombreadas e identidade street.</p>
+          <ul class="service-list">
+            <li>Fine Line &amp; Botânico</li>
+            <li>Blackwork &amp; Sombreamento</li>
+            <li>Projetos Personalizados</li>
+          </ul>
+          <a href="#agendar" class="card-link" data-preset-service="Tatuagem">Orçar tatuagem <i class="fas fa-arrow-right"></i></a>
+        </div>
+
+        <div class="service-card">
+          <div class="card-badge rose">PIERCING</div>
+          <h3>Piercing &amp; Curadoria de Joias</h3>
+          <p>Perfurações feitas com técnica, atenção anatômica e acompanhamento de cicatrização, do minimalismo ao ear styling.</p>
+          <ul class="service-list">
+            <li>Auricular (Daith, Helix, Conch, Lóbulo)</li>
+            <li>Facial &amp; Corporal (Septo, Medusa, Umbigo)</li>
+            <li>Troca e Escolha de Joias</li>
+          </ul>
+          <a href="#agendar" class="card-link" data-preset-service="Body Piercing">Agendar piercing <i class="fas fa-arrow-right"></i></a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GALERIA COM FILTROS E LIGHTBOX -->
+  <section class="section portfolio" id="portfolio">
+    <div class="container">
+      <div class="section-header">
+        <span class="section-label">PORTFÓLIO</span>
+        <h2>Galeria LAS TICAS</h2>
+        <p class="section-desc">Filtre por categoria e clique em qualquer foto para ampliar e enviar como referência.</p>
+
+        <div class="filter-buttons" role="group" aria-label="Filtrar galeria">
+          <button class="filter-btn active" data-filter="all">Todos</button>
+          <button class="filter-btn" data-filter="fineline">Fine Line &amp; Floral</button>
+          <button class="filter-btn" data-filter="blackwork">Blackwork &amp; Sombras</button>
+          <button class="filter-btn" data-filter="piercing">Body Piercing</button>
+        </div>
+      </div>
+
+      <div class="gallery-masonry" id="galleryGrid">
+        <article class="gallery-card" data-category="fineline" data-service="Tatuagem" data-title="Floral &amp; Folhagens" data-desc="Composição orgânica com traços delicados.">
+          <img src="assets/galeria/tattoo-floral.jpg" alt="Tatuagem floral no braço" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Fine Line</span>
+            <h4>Floral &amp; Folhagens</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+
+        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Daith Coração &amp; Helix" data-desc="Perfuração auricular com joia em formato de coração e argola.">
+          <img src="assets/galeria/piercing-daith.jpg" alt="Piercing daith coração e helix" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Piercing</span>
+            <h4>Daith Coração &amp; Helix</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+
+        <article class="gallery-card" data-category="blackwork" data-service="Tatuagem" data-title="Ilustração &amp; Sombras" data-desc="Traço marcante com sombreado expressivo.">
+          <img src="assets/galeria/tattoo-mulan.jpg" alt="Tatuagem estilo ilustração sombreada" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Blackwork</span>
+            <h4>Ilustração &amp; Sombras</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+
+        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Septo &amp; Medusa" data-desc="Combinação facial com joias delicadas.">
+          <img src="assets/galeria/piercing-septo.jpg" alt="Piercing no septo e medusa" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Piercing</span>
+            <h4>Septo &amp; Medusa</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+
+        <article class="gallery-card" data-category="blackwork" data-service="Tatuagem" data-title="Mandala Simétrica" data-desc="Detalhes geométricos e preenchimento em preto.">
+          <img src="assets/galeria/tattoo-mandala.jpg" alt="Tatuagem de mandala no braço" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Blackwork</span>
+            <h4>Mandala Simétrica</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+
+        <article class="gallery-card" data-category="fineline" data-service="Tatuagem" data-title="Serpente &amp; Flores" data-desc="Movimento, traço fino e contraste equilibrado.">
+          <img src="assets/galeria/tattoo-serpente.jpg" alt="Tatuagem de serpente com flores" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Fine Line</span>
+            <h4>Serpente &amp; Flores</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+
+        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Piercing no Umbigo" data-desc="Joia delicada com ponto de brilho.">
+          <img src="assets/galeria/piercing-umbigo.jpg" alt="Piercing no umbigo" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Piercing</span>
+            <h4>Piercing no Umbigo</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+
+        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Composição Auricular" data-desc="Argolas e pontos de luz para o dia a dia.">
+          <img src="assets/galeria/piercing-orelha.jpg" alt="Composição de piercings na orelha" loading="lazy" />
+          <div class="gallery-hover">
+            <span class="badge-cat">Piercing</span>
+            <h4>Composição Auricular</h4>
+            <i class="fas fa-expand-alt"></i>
+          </div>
+        </article>
+      </div>
+
+      <div class="instagram-cta">
+        <a href="https://www.instagram.com/lasticas_studio/" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
+          <i class="fab fa-instagram"></i> Ver mais no @lasticas_studio
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- CUIDADOS ESSENCIAIS (ACORDEÃO EM TÓPICOS) -->
+  <section class="section care" id="cuidados">
+    <div class="container care-container">
+      <div class="section-header">
+        <span class="section-label">PÓS-PROCEDIMENTO</span>
+        <h2>Cuidados Essenciais</h2>
+        <p class="section-desc">Clique em cada tópico abaixo para ver as orientações completas.</p>
+      </div>
+
+      <div class="accordion">
+        <div class="accordion-item">
+          <button class="accordion-header" type="button" aria-expanded="false">
+            <span><i class="fas fa-pen-nib care-icon"></i> Cuidados com a Tatuagem Recém-Feita</span>
+            <i class="fas fa-plus toggle-icon"></i>
+          </button>
+          <div class="accordion-body">
+            <ul class="care-list">
+              <li><strong>Higienização:</strong> Lave 2 a 3 vezes ao dia com água fria ou morna e sabonete neutro/glicerinado, sem esfregar com buchas.</li>
+              <li><strong>Hidratação:</strong> Seque pressionando suavemente com papel-toalha limpo e aplique uma camada fina da pomada recomendada.</li>
+              <li><strong>O que evitar (15 dias):</strong> Sol direto, praia, piscina, sauna, exercícios com atrito intenso e alimentos muito gordurosos ou remosos.</li>
+              <li><strong>Cicatrização natural:</strong> Não arranhe nem puxe as casquinhas; deixe que saiam naturalmente.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <button class="accordion-header" type="button" aria-expanded="false">
+            <span><i class="fas fa-gem care-icon"></i> Cuidados com o Body Piercing</span>
+            <i class="fas fa-plus toggle-icon"></i>
+          </button>
+          <div class="accordion-body">
+            <ul class="care-list">
+              <li><strong>Limpeza diária:</strong> Higienize apenas com soro fisiológico 0,9% (preferencialmente gelado) e sabonete neutro durante o banho.</li>
+              <li><strong>Não manipule:</strong> Nunca gire, aperte ou toque na joia com as mãos sem higienizar.</li>
+              <li><strong>Evite produtos agressivos:</strong> Não passe álcool, água oxigenada, merthiolate ou pomadas cicatrizantes por conta própria.</li>
+              <li><strong>Atrito e pressão:</strong> Evite dormir por cima da perfuração, usar roupas apertadas sobre o local ou mergulhar em mar/piscina no período inicial.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="accordion-item">
+          <button class="accordion-header" type="button" aria-expanded="false">
+            <span><i class="fas fa-calendar-check care-icon"></i> Preparo Antes da Sessão</span>
+            <i class="fas fa-plus toggle-icon"></i>
+          </button>
+          <div class="accordion-body">
+            <ul class="care-list">
+              <li><strong>Alimentação e hidratação:</strong> Alimente-se bem e beba bastante água antes do horário agendado.</li>
+              <li><strong>Pele hidratada:</strong> Hidrate a região nos dias anteriores, mas não aplique cremes ou óleos pesados no dia da sessão.</li>
+              <li><strong>Roupas confortáveis:</strong> Venha com peças leves que facilitem o acesso ao local do procedimento.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AGENDAMENTO / ORÇAMENTO WHATSAPP -->
+  <section class="section booking" id="agendar">
+    <div class="container booking-grid">
+      <div class="booking-info">
+        <span class="section-label">ORÇAMENTO &amp; AGENDA</span>
+        <h2>Pronta para criar sua próxima arte?</h2>
+        <p>Preencha os campos e abra uma conversa direta no WhatsApp com a mensagem já estruturada.</p>
+
+        <div class="info-list">
+          <a href="https://www.instagram.com/lasticas_studio/" target="_blank" rel="noopener noreferrer" class="info-link">
+            <i class="fab fa-instagram"></i>
+            <span>@lasticas_studio</span>
+            <i class="fas fa-arrow-up-right-from-square external-icon" aria-hidden="true"></i>
+          </a>
+
+          <p><i class="fas fa-calendar-check"></i> Atendimento com hora marcada</p>
+
+          <a href="https://www.google.com/maps/search/?api=1&query=Rua+Sebastiao+Ferreira+Santos,+146,+Centro,+Itaquaquecetuba+-+SP,+08570-060,+Brasil" target="_blank" rel="noopener noreferrer" class="info-link">
+            <i class="fas fa-location-dot"></i>
+            <span>Rua Sebastião Ferreira Santos, 146 — Centro, Itaquaquecetuba - SP, 08570-060</span>
+            <i class="fas fa-arrow-up-right-from-square external-icon" aria-hidden="true"></i>
+          </a>
+        </div>
+      </div>
+
+      <form class="booking-form" id="whatsappForm">
+        <div class="form-group">
+          <label for="nome">Seu Nome</label>
+          <input type="text" id="nome" name="nome" required placeholder="Ex: Marina Costa" />
+        </div>
+
+        <div class="form-group">
+          <label for="servico">Serviço</label>
+          <select id="servico" name="servico" required>
+            <option value="Tatuagem">Tatuagem</option>
+            <option value="Body Piercing">Body Piercing</option>
+            <option value="Troca de Joia">Troca de Joia</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="detalhes">Ideia, local do corpo e tamanho aproximado</label>
+          <textarea id="detalhes" name="detalhes" rows="4" required placeholder="Descreva sua ideia, região do corpo, tamanho em cm ou estilo desejado..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          <i class="fab fa-whatsapp"></i> Enviar pelo WhatsApp
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <div class="footer-brand">
+        <strong>LAS TICAS</strong> — Tattoo &amp; Piercing
+      </div>
+      <p>&copy; <span id="year">2026</span> LAS TICAS Studio. Todos os direitos reservados.</p>
+    </div>
+  </footer>
+
+  <!-- BOTÃO FLUTUANTE WHATSAPP -->
+  <a href="https://wa.me/551146474532" target="_blank" rel="noopener noreferrer" class="whatsapp-float" id="whatsappFloat" aria-label="WhatsApp LAS TICAS">
+    <i class="fab fa-whatsapp"></i>
+  </a>
+
+  <!-- LIGHTBOX -->
+  <div class="lightbox" id="lightbox" aria-hidden="true">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Fechar galeria">&times;</button>
+    <button class="lightbox-prev" id="lightboxPrev" type="button" aria-label="Imagem anterior"><i class="fas fa-chevron-left"></i></button>
+
+    <div class="lightbox-content">
+      <img src="" alt="" id="lightboxImg" />
+      <div class="lightbox-caption">
+        <h3 id="lightboxTitle"></h3>
+        <p id="lightboxDesc"></p>
+        <a href="#agendar" class="btn btn-primary btn-sm" id="lightboxQuoteBtn">Usar como referência</a>
+      </div>
+    </div>
+
+    <button class="lightbox-next" id="lightboxNext" type="button" aria-label="Próxima imagem"><i class="fas fa-chevron-right"></i></button>
+  </div>
+
+  <script src="js/script.js"></script>
+</body>
+</html>
