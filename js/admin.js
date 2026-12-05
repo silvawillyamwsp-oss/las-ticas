@@ -96,7 +96,7 @@
     }
   ];
 
-  // Elementos da UI
+  // Elementos da UI (todos tratados como opcionais)
   const loginScreen = document.getElementById('loginScreen');
   const adminPanel = document.getElementById('adminPanel');
   const loginForm = document.getElementById('loginForm');
@@ -141,14 +141,17 @@
     items: [...DEFAULT_ITEMS]
   };
   let pendingImageBase64 = null;
+  let generatedImagePath = 'assets/galeria/nova-arte.jpg';
 
   function slugify(text) {
-    return String(text || '')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '') || 'item';
+    return (
+      String(text || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || 'item'
+    );
   }
 
   function showStatus(message, type = 'info') {
@@ -164,14 +167,15 @@
   }
 
   function normalizeState(raw) {
-    const categories = Array.isArray(raw?.categories) && raw.categories.length
-      ? raw.categories.map((c) => ({
-          id: slugify(c.id || c.label),
-          label: String(c.label || c.id || 'Categoria').trim(),
-          badge: String(c.badge || c.label || 'Categoria').trim(),
-          service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
-        }))
-      : [...DEFAULT_CATEGORIES];
+    const categories =
+      Array.isArray(raw?.categories) && raw.categories.length
+        ? raw.categories.map((c) => ({
+            id: slugify(c.id || c.label),
+            label: String(c.label || c.id || 'Categoria').trim(),
+            badge: String(c.badge || c.label || 'Categoria').trim(),
+            service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
+          }))
+        : [...DEFAULT_CATEGORIES];
 
     const validCatIds = new Set(categories.map((c) => c.id));
     const fallbackCat = categories[0]?.id || 'fineline';
@@ -199,11 +203,15 @@
   }
 
   function saveLocalState() {
-    const serializable = {
-      categories: state.categories,
-      items: state.items.map(({ pendingFile, ...rest }) => rest)
-    };
-    localStorage.setItem(DATA_KEY, JSON.stringify(serializable));
+    try {
+      const serializable = {
+        categories: state.categories,
+        items: state.items.map(({ pendingFile, ...rest }) => rest)
+      };
+      localStorage.setItem(DATA_KEY, JSON.stringify(serializable));
+    } catch {
+      // Ignora erro de quota no localStorage
+    }
   }
 
   async function loadInitialState() {
@@ -274,16 +282,22 @@
   }
 
   function updateAutoPath() {
-    if (!itemImageFileInput?.files?.length && !itemIdInput.value) {
-      const titleSlug = slugify(itemTitleInput.value || 'nova-arte');
-      itemImagePathInput.value = `assets/galeria/${titleSlug}.jpg`;
+    const hasFile = Boolean(itemImageFileInput?.files?.length);
+    const isEditing = Boolean(itemIdInput?.value);
+
+    if (!hasFile && !isEditing) {
+      const titleSlug = slugify(itemTitleInput?.value || 'nova-arte');
+      generatedImagePath = `assets/galeria/${titleSlug}.jpg`;
+      if (itemImagePathInput) {
+        itemImagePathInput.value = generatedImagePath;
+      }
     }
   }
 
   function updatePreview() {
-    const title = itemTitleInput.value.trim() || 'Título da Obra';
-    const desc = itemDescInput.value.trim();
-    const catId = itemCategorySelect.value;
+    const title = (itemTitleInput?.value || '').trim() || 'Título da Obra';
+    const desc = (itemDescInput?.value || '').trim();
+    const catId = itemCategorySelect?.value || state.categories[0]?.id;
     const catObj = state.categories.find((c) => c.id === catId) || state.categories[0];
 
     if (previewTitle) previewTitle.textContent = title;
@@ -294,9 +308,10 @@
     if (previewBadge) previewBadge.textContent = catObj?.badge || 'Galeria';
 
     if (previewImg) {
+      const pathFromInput = (itemImagePathInput?.value || '').trim();
       const src = pendingImageBase64
         ? `data:image/jpeg;base64,${pendingImageBase64}`
-        : (itemImagePathInput.value.trim() || 'assets/logo-lasticas.jpg');
+        : pathFromInput || generatedImagePath || 'assets/logo-lasticas.jpg';
       previewImg.src = src;
     }
   }
@@ -321,7 +336,8 @@
     }
 
     if (!filtered.length) {
-      adminCardsGrid.innerHTML = '<p class="empty-msg">Nenhum item encontrado com os filtros atuais.</p>';
+      adminCardsGrid.innerHTML =
+        '<p class="empty-msg">Nenhum item encontrado com os filtros atuais.</p>';
       return;
     }
 
@@ -356,11 +372,11 @@
   }
 
   function resetForm() {
-    itemIdInput.value = '';
-    itemForm.reset();
+    if (itemIdInput) itemIdInput.value = '';
+    itemForm?.reset();
     pendingImageBase64 = null;
-    formTitle.textContent = 'Adicionar Novo Item';
-    cancelEditBtn.style.display = 'none';
+    if (formTitle) formTitle.textContent = 'Adicionar Novo Item';
+    if (cancelEditBtn) cancelEditBtn.style.display = 'none';
     updateAutoPath();
     updatePreview();
   }
@@ -412,7 +428,6 @@
 
     const filesToUpload = [];
 
-    // 1. Imagens novas pendentes
     for (const item of state.items) {
       if (item.pendingFile) {
         filesToUpload.push({
@@ -422,7 +437,6 @@
       }
     }
 
-    // 2. JSON atualizado da galeria (sem pendingFile)
     const galleryPayload = {
       updatedAt: new Date().toISOString(),
       categories: state.categories,
@@ -437,9 +451,11 @@
       contentBase64: jsonBase64
     });
 
-    publishGitHubBtn.disabled = true;
-    const originalText = publishGitHubBtn.innerHTML;
-    publishGitHubBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publicando...';
+    if (publishGitHubBtn) {
+      publishGitHubBtn.disabled = true;
+      publishGitHubBtn.dataset.originalHtml = publishGitHubBtn.innerHTML;
+      publishGitHubBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publicando...';
+    }
     showStatus('Enviando alterações para o servidor e GitHub...', 'info');
 
     try {
@@ -464,14 +480,18 @@
       renderCards();
 
       showStatus(
-        `Publicado com sucesso! ${data.published || filesToUpload.length} ficheiro(s) enviados ao GitHub. O Netlify atualizará o site em instantes.`,
+        `Publicado com sucesso! ${data.published || filesToUpload.length} arquivo(s) enviados ao GitHub. O Netlify atualizará o site em instantes.`,
         'success'
       );
     } catch (err) {
       showStatus(`Erro ao publicar: ${err.message}`, 'error');
     } finally {
-      publishGitHubBtn.disabled = false;
-      publishGitHubBtn.innerHTML = originalText;
+      if (publishGitHubBtn) {
+        publishGitHubBtn.disabled = false;
+        if (publishGitHubBtn.dataset.originalHtml) {
+          publishGitHubBtn.innerHTML = publishGitHubBtn.dataset.originalHtml;
+        }
+      }
     }
   }
 
@@ -482,6 +502,7 @@
     }
     if (loginScreen) loginScreen.style.display = 'none';
     if (adminPanel) adminPanel.style.display = 'block';
+
     clearStatus();
     renderCategoryOptions();
     renderCards();
@@ -503,7 +524,7 @@
     const typedPass = (adminPasswordInput?.value || '').trim();
     if (typedPass !== ADMIN_PASS) {
       if (loginError) {
-        loginError.textContent = 'Palavra-passe incorreta.';
+        loginError.textContent = 'Senha incorreta.';
         loginError.style.display = 'block';
       }
       return;
@@ -537,8 +558,11 @@
 
     try {
       pendingImageBase64 = await fileToJpegBase64(file);
-      const baseSlug = slugify(itemTitleInput.value || file.name.replace(/\.[^.]+$/, ''));
-      itemImagePathInput.value = `assets/galeria/${baseSlug}.jpg`;
+      const baseSlug = slugify(itemTitleInput?.value || file.name.replace(/\.[^.]+$/, ''));
+      generatedImagePath = `assets/galeria/${baseSlug}.jpg`;
+      if (itemImagePathInput) {
+        itemImagePathInput.value = generatedImagePath;
+      }
       updatePreview();
       showStatus('Imagem otimizada em .jpg pronta para publicação.', 'info');
     } catch {
@@ -548,19 +572,20 @@
 
   itemForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const title = itemTitleInput.value.trim();
+    const title = (itemTitleInput?.value || '').trim();
     if (!title) {
       showStatus('Informe o título da obra.', 'error');
       return;
     }
 
-    const catId = itemCategorySelect.value;
+    const catId = itemCategorySelect?.value || state.categories[0]?.id;
     const catObj = state.categories.find((c) => c.id === catId) || state.categories[0];
     const slug = slugify(title);
-    const imagePath = (itemImagePathInput.value.trim() || `assets/galeria/${slug}.jpg`)
-      .replace(/\.[^/.]+$/, '.jpg');
-
-    const existingId = itemIdInput.value;
+    const rawPath = (itemImagePathInput?.value || generatedImagePath || `assets/galeria/${slug}.jpg`).trim();
+    const imagePath = rawPath.replace(/\.[^/.]+$/, '.jpg');
+    const serviceVal = itemServiceSelect?.value || catObj?.service || 'Tatuagem';
+    const descVal = (itemDescInput?.value || '').trim();
+    const existingId = itemIdInput?.value || '';
 
     if (existingId) {
       const idx = state.items.findIndex((i) => i.id === existingId);
@@ -569,10 +594,10 @@
           ...state.items[idx],
           title,
           category: catObj.id,
-          service: itemServiceSelect.value || catObj.service,
+          service: serviceVal,
           image: imagePath,
           alt: title,
-          description: itemDescInput.value.trim(),
+          description: descVal,
           pendingFile: pendingImageBase64 || state.items[idx].pendingFile || null
         };
         showStatus('Item atualizado localmente. Clique em "Publicar Online" para enviar ao site.', 'info');
@@ -583,10 +608,10 @@
         id: uniqueId,
         title,
         category: catObj.id,
-        service: itemServiceSelect.value || catObj.service,
+        service: serviceVal,
         image: imagePath,
         alt: title,
-        description: itemDescInput.value.trim(),
+        description: descVal,
         pendingFile: pendingImageBase64 || null
       });
       showStatus('Novo item adicionado localmente. Clique em "Publicar Online" para enviar ao site.', 'info');
@@ -608,18 +633,19 @@
       const item = state.items.find((i) => i.id === id);
       if (!item) return;
 
-      itemIdInput.value = item.id;
-      itemTitleInput.value = item.title;
-      itemCategorySelect.value = item.category;
-      itemServiceSelect.value = item.service;
-      itemImagePathInput.value = item.image;
-      itemDescInput.value = item.description;
+      if (itemIdInput) itemIdInput.value = item.id;
+      if (itemTitleInput) itemTitleInput.value = item.title;
+      if (itemCategorySelect) itemCategorySelect.value = item.category;
+      if (itemServiceSelect) itemServiceSelect.value = item.service;
+      if (itemImagePathInput) itemImagePathInput.value = item.image;
+      if (itemDescInput) itemDescInput.value = item.description;
+      generatedImagePath = item.image;
       pendingImageBase64 = item.pendingFile || null;
 
-      formTitle.textContent = 'Editar Item';
-      cancelEditBtn.style.display = 'inline-flex';
+      if (formTitle) formTitle.textContent = 'Editar Item';
+      if (cancelEditBtn) cancelEditBtn.style.display = 'inline-flex';
       updatePreview();
-      itemForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      itemForm?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       return;
     }
 
@@ -642,9 +668,9 @@
   // Gestão de categorias
   categoryForm?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const label = newCatLabelInput.value.trim();
-    const badge = newCatBadgeInput.value.trim() || label;
-    const service = newCatServiceSelect.value === 'Piercing' ? 'Piercing' : 'Tatuagem';
+    const label = (newCatLabelInput?.value || '').trim();
+    const badge = (newCatBadgeInput?.value || '').trim() || label;
+    const service = newCatServiceSelect?.value === 'Piercing' ? 'Piercing' : 'Tatuagem';
 
     if (!label) return;
 
@@ -707,7 +733,7 @@
       renderCards();
       showStatus('JSON importado com sucesso.', 'success');
     } catch {
-      showStatus('Ficheiro JSON inválido.', 'error');
+      showStatus('Arquivo JSON inválido.', 'error');
     } finally {
       importJsonInput.value = '';
     }
