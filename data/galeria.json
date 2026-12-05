@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T19:33:30.643Z",
+  "updatedAt": "2026-12-05T19:43:05.724Z",
   "categories": [
     {
       "id": "fineline",
@@ -18,39 +18,15 @@
       "label": "Piercing",
       "badge": "Piercing",
       "service": "Piercing"
-    },
-    {
-      "id": "teste-4",
-      "label": "Teste 4",
-      "badge": "Teste 4",
-      "service": "Tatuagem"
     }
   ],
   "items": [
-    {
-      "id": "teste-5-4255",
-      "title": "Teste 5",
-      "category": "teste-4",
-      "service": "Tatuagem",
-      "image": "assets/galeria/teste-5.jpg",
-      "alt": "Teste 5",
-      "description": "Teste 5"
-    },
-    {
-      "id": "teste-4-3819",
-      "title": "Teste 4",
-      "category": "teste-4",
-      "service": "Tatuagem",
-      "image": "assets/galeria/teste-4.jpg",
-      "alt": "Teste 4",
-      "description": "Testando 4"
-    },
     {
       "id": "floral-folhagens",
       "title": "Floral & Folhagens",
       "category": "fineline",
       "service": "Tatuagem",
-      "image": "assets/galeria/floral-folhagens-6619.jpg",
+      "image": "assets/galeria/floral-folhagens-2040.jpg",
       "alt": "Floral & Folhagens",
       "description": "Composição orgânica com traços delicados."
     },
