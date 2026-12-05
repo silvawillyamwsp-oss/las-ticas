@@ -24,7 +24,7 @@
     "title": "Daith Coração & Helix",
     "category": "piercing",
     "badge": "Piercing",
-    "service": "Body Piercing",
+    "service": "Piercing",
     "image": "assets/galeria/piercing-daith.jpg",
     "alt": "Piercing daith coração e helix",
     "desc": "Perfuração auricular com joia em formato de coração e argola."
@@ -44,7 +44,7 @@
     "title": "Septo & Medusa",
     "category": "piercing",
     "badge": "Piercing",
-    "service": "Body Piercing",
+    "service": "Piercing",
     "image": "assets/galeria/piercing-septo.jpg",
     "alt": "Piercing no septo e medusa",
     "desc": "Combinação facial com joias delicadas."
@@ -64,7 +64,7 @@
     "title": "Piercing no Umbigo",
     "category": "piercing",
     "badge": "Piercing",
-    "service": "Body Piercing",
+    "service": "Piercing",
     "image": "assets/galeria/piercing-umbigo.jpg",
     "alt": "Piercing no umbigo",
     "desc": "Joia delicada com ponto de brilho."
@@ -74,7 +74,7 @@
     "title": "Composição Auricular",
     "category": "piercing",
     "badge": "Piercing",
-    "service": "Body Piercing",
+    "service": "Piercing",
     "image": "assets/galeria/piercing-orelha.jpg",
     "alt": "Composição de piercings na orelha",
     "desc": "Argolas e pontos de luz para o dia a dia."

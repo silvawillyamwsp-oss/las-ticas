@@ -706,17 +706,33 @@ body {
   color: var(--text-light);
 }
 
-/* AGENDAMENTO */
+/* AGENDAMENTO (TEXTO -> FORMULÁRIO WHATSAPP -> INFO INSTAGRAM E ENDEREÇO) */
 .booking {
   background: linear-gradient(135deg, #1a1a1a 0%, #262221 100%);
   border-top: 1px solid var(--border-color);
 }
 
 .booking-grid {
-  display: grid;
-  grid-template-columns: 1fr 1.2fr;
-  gap: 50px;
-  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  max-width: 760px;
+}
+
+.booking-info-top {
+  order: 1;
+}
+
+.booking-form {
+  order: 2;
+  width: 100%;
+  background: var(--bg-card);
+  padding: 34px;
+  border: 1px solid var(--border-color);
+}
+
+.booking-info-bottom {
+  order: 3;
 }
 
 .booking-info h2 {
@@ -725,28 +741,42 @@ body {
   margin-bottom: 14px;
 }
 
-.booking-info p {
+.booking-info > p {
   color: var(--text-muted);
-  margin-bottom: 22px;
+  margin-bottom: 0;
 }
 
-.info-list p {
+.info-list {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.info-list p,
+.info-link {
+  display: flex;
+  align-items: flex-start;
   gap: 10px;
   color: var(--text-light);
-  margin-bottom: 10px;
+  margin-bottom: 0;
   font-size: 0.92rem;
+  text-decoration: none;
+  transition: color 0.25s ease;
+}
+
+.info-link:hover {
+  color: var(--accent-rose);
 }
 
 .info-list i {
   color: var(--accent-rose);
+  margin-top: 3px;
+  flex-shrink: 0;
 }
 
-.booking-form {
-  background: var(--bg-card);
-  padding: 34px;
-  border: 1px solid var(--border-color);
+.info-link .external-icon {
+  font-size: 0.78rem;
+  opacity: 0.8;
 }
 
 .form-group {
@@ -779,13 +809,36 @@ body {
   border-color: var(--accent-rose);
 }
 
-/* FOOTER & WHATSAPP */
+/* FOOTER & BOTÕES FLUTUANTES */
 .footer {
   padding: 28px 0;
   border-top: 1px solid var(--border-color);
   text-align: center;
   font-size: 0.85rem;
   color: var(--text-muted);
+}
+
+.instagram-float {
+  position: fixed;
+  bottom: 88px;
+  right: 22px;
+  width: 54px;
+  height: 54px;
+  background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af, #515bd4);
+  color: #fff;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.55rem;
+  text-decoration: none;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+  z-index: 999;
+  transition: transform 0.25s;
+}
+
+.instagram-float:hover {
+  transform: scale(1.08);
 }
 
 .whatsapp-float {
@@ -801,6 +854,7 @@ body {
   align-items: center;
   justify-content: center;
   font-size: 1.75rem;
+  text-decoration: none;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
   z-index: 999;
   transition: transform 0.25s;
@@ -812,8 +866,7 @@ body {
 
 /* RESPONSIVO (ANDROID / IOS / TABLET) */
 @media (max-width: 860px) {
-  .about-grid,
-  .booking-grid {
+  .about-grid {
     grid-template-columns: 1fr;
   }
 
@@ -849,6 +902,10 @@ body {
     height: auto;
     max-height: 220px;
     object-fit: contain;
+  }
+
+  .booking-form {
+    padding: 24px 20px;
   }
 
   .lightbox-content {

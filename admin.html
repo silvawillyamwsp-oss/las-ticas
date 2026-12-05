@@ -3,214 +3,514 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Galeria por Categorias | LAS TICAS Studio</title>
+  <title>Admin — LAS TICAS Studio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Montserrat:wght@300;400;600&family=Oswald:wght@600;700&family=Special+Elite&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
   <style>
-    .admin-wrap { padding: 105px 0 80px; min-height: 100vh; }
-    .login-box { max-width: 440px; margin: 30px auto; background: var(--bg-card); border: 1px solid var(--border-color); padding: 30px; border-radius: 4px; }
-    .login-box h1 { font-family: var(--font-street); font-size: 1.8rem; margin-bottom: 10px; }
-    .login-box p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 18px; }
-    .admin-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
-    .gh-bar { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; background: var(--bg-card); border: 1px solid var(--border-color); padding: 18px; border-radius: 4px; margin-bottom: 20px; }
-    .gh-bar .form-group { margin-bottom: 0; }
-    .admin-grid { display: grid; grid-template-columns: 380px 1fr; gap: 28px; align-items: start; }
-    .admin-panel { background: var(--bg-card); border: 1px solid var(--border-color); padding: 24px; border-radius: 4px; }
-    .admin-panel h2 { font-family: var(--font-delicate); font-size: 1.75rem; color: var(--accent-rose); margin-bottom: 16px; }
-    .sticky-form { position: sticky; top: 88px; }
-    .admin-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
-    
-    /* Blocos separados por categoria */
-    .categories-stack { display: flex; flex-direction: column; gap: 24px; }
-    .category-box { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 4px; padding: 22px; }
-    .category-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border-color); }
-    .category-title-wrap { display: flex; align-items: center; gap: 10px; }
-    .category-title-wrap h3 { font-family: var(--font-street); font-size: 1.35rem; letter-spacing: 1px; text-transform: uppercase; }
-    .cat-count { background: var(--accent-rose); color: #141414; font-family: var(--font-typewriter); font-size: 0.78rem; padding: 2px 9px; border-radius: 20px; font-weight: 700; }
-    
-    .admin-list { display: flex; flex-direction: column; gap: 12px; }
-    .admin-item { display: grid; grid-template-columns: 74px 1fr auto; gap: 14px; align-items: center; background: #141414; border: 1px solid var(--border-color); padding: 10px 12px; border-radius: 4px; }
-    .admin-item img { width: 74px; height: 74px; object-fit: cover; border-radius: 3px; background: #000; }
-    .admin-item strong { display: block; font-size: 1rem; margin-bottom: 3px; }
-    .admin-item small { color: var(--text-muted); display: block; font-size: 0.82rem; line-height: 1.35; }
-    .empty-cat { color: var(--text-muted); font-size: 0.88rem; font-style: italic; padding: 12px 0; text-align: center; }
-    
-    .item-btns { display: flex; flex-direction: column; gap: 6px; }
-    .btn-mini { padding: 6px 12px; font-size: 0.76rem; border-radius: 3px; cursor: pointer; border: 1px solid var(--border-color); background: #222; color: #fff; display: inline-flex; align-items: center; justify-content: center; gap: 5px; transition: 0.2s; }
-    .btn-mini:hover { border-color: var(--accent-rose); color: var(--accent-rose); }
-    .btn-mini.add-cat { background: rgba(216, 167, 158, 0.14); border-color: var(--accent-rose); color: var(--accent-rose); font-weight: 600; }
-    .btn-mini.add-cat:hover { background: var(--accent-rose); color: #141414; }
-    .btn-mini.danger:hover { border-color: #e05a5a; color: #ff7b7b; }
-    
-    .status-msg { margin-bottom: 18px; font-size: 0.88rem; color: var(--accent-rose); min-height: 20px; }
-    .hidden { display: none !important; }
-    
-    @media (max-width: 920px) {
-      .admin-grid { grid-template-columns: 1fr; }
-      .sticky-form { position: static; }
+    body {
+      background: #0d0d0d;
+      color: #f4efe8;
+      font-family: 'Montserrat', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .admin-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: #121212;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .admin-brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .admin-brand-mark {
+      background: #050505;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 6px 12px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .admin-brand-sub {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: #e3b8ad;
+    }
+
+    .admin-wrap {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 28px 18px 64px;
+    }
+
+    .login-box {
+      max-width: 400px;
+      margin: 64px auto;
+      background: #161616;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 28px 24px;
+    }
+
+    .login-box h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.9rem;
+      margin: 0 0 8px;
+      font-weight: 500;
+    }
+
+    .login-box p {
+      font-size: 0.85rem;
+      color: #b7b0a8;
+      margin: 0 0 20px;
+    }
+
+    .admin-kicker {
+      font-size: 0.72rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: #d9a79c;
+      margin-bottom: 8px;
+    }
+
+    .admin-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.2rem;
+      font-weight: 500;
+      margin: 0 0 20px;
+      line-height: 1.1;
+    }
+
+    .admin-top-actions {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .github-config-panel {
+      display: none !important;
+    }
+
+    .admin-card {
+      background: #161616;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 22px 20px;
+      margin-bottom: 24px;
+    }
+
+    .admin-card h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.65rem;
+      font-weight: 500;
+      margin: 0 0 16px;
+      color: #f4efe8;
+    }
+
+    .category-manager-row {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .category-manager-row .form-control {
+      flex: 1 1 260px;
+    }
+
+    .category-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .category-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 7px 12px;
+      font-size: 0.82rem;
+    }
+
+    .category-chip-remove {
+      background: transparent;
+      border: none;
+      color: #e08b8b;
+      cursor: pointer;
+      font-size: 0.95rem;
+      line-height: 1;
+      padding: 0 2px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .form-group.full {
+      grid-column: 1 / -1;
+    }
+
+    .form-group label {
+      font-size: 0.82rem;
+      color: #d8d1c8;
+    }
+
+    .form-control {
+      width: 100%;
+      box-sizing: border-box;
+      background: #101010;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #f4efe8;
+      padding: 12px 14px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.88rem;
+      border-radius: 2px;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: #dfada2;
+    }
+
+    .form-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 8px;
+    }
+
+    .btn-rose {
+      background: #dfada2;
+      color: #141414;
+      border: 1px solid #dfada2;
+      padding: 12px 20px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .btn-rose:hover {
+      background: #e9bdb3;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #f4efe8;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      padding: 12px 20px;
+      font-family: 'Montserrat', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      text-decoration: none;
+    }
+
+    .btn-outline:hover {
+      border-color: #dfada2;
+      color: #dfada2;
+    }
+
+    .btn-sm {
+      padding: 8px 14px;
+      min-height: 36px;
+      font-size: 0.72rem;
+    }
+
+    .status-banner {
+      margin-top: 14px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      border-left: 3px solid #dfada2;
+      background: rgba(223, 173, 162, 0.1);
+      color: #f4efe8;
+      display: none;
+      white-space: pre-line;
+    }
+
+    .status-banner.error {
+      border-left-color: #e06c6c;
+      background: rgba(224, 108, 108, 0.12);
+    }
+
+    .category-section {
+      background: #161616;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .category-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .category-header-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .category-header-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .category-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.45rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin: 0;
+    }
+
+    .category-count {
+      background: #dfada2;
+      color: #141414;
+      font-size: 0.75rem;
+      font-weight: 600;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .admin-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: #111111;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 12px;
+    }
+
+    .admin-item-info {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .admin-thumb {
+      width: 68px;
+      height: 68px;
+      object-fit: cover;
+      background: #090909;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      flex-shrink: 0;
+    }
+
+    .admin-item-meta {
+      min-width: 0;
+    }
+
+    .admin-item-title {
+      font-weight: 600;
+      font-size: 0.95rem;
+      margin: 0 0 4px;
+    }
+
+    .admin-item-desc {
+      font-size: 0.8rem;
+      color: #bdb6ae;
+      margin: 0 0 4px;
+    }
+
+    .admin-item-path {
+      font-size: 0.74rem;
+      color: #8f8880;
+      word-break: break-all;
+      margin: 0;
+    }
+
+    .admin-item-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 680px) {
+      .form-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-actions .btn-rose,
+      .form-actions .btn-outline {
+        flex: 1 1 auto;
+      }
+
+      .admin-item {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .admin-item-actions {
+        width: 100%;
+        flex-direction: row;
+      }
+
+      .admin-item-actions button {
+        flex: 1;
+      }
     }
   </style>
 </head>
 <body>
-  <header class="navbar">
-    <div class="container nav-content">
-      <a href="index.html" class="brand">
-        <span class="brand-box">LAS TICAS</span>
-        <span class="brand-sub">Admin</span>
-      </a>
-      <nav class="nav-links">
-        <a href="index.html">Ver Site</a>
-        <button type="button" class="btn-mini hidden" id="logoutBtn">Sair</button>
-      </nav>
+  <header class="admin-topbar">
+    <div class="admin-brand">
+      <span class="admin-brand-mark">LAS TICAS</span>
+      <span class="admin-brand-sub">Admin</span>
     </div>
+    <button id="logoutBtn" type="button" class="btn-outline btn-sm" style="display: none;">Sair</button>
   </header>
 
-  <main class="container admin-wrap">
-    <!-- LOGIN -->
-    <section class="login-box" id="loginSection">
-      <span class="section-label">ÁREA RESTRITA</span>
-      <h1>Painel LAS TICAS</h1>
-      <p>Gerencie as fotos separadas por categoria em qualquer dispositivo.</p>
+  <main class="admin-wrap">
+    <section id="loginSection" class="login-box">
+      <h1>Acesso Restrito</h1>
+      <p>Digite a senha do estúdio para gerenciar a galeria.</p>
       <form id="loginForm">
         <div class="form-group">
-          <label for="adminPass">Senha do painel</label>
-          <input type="password" id="adminPass" required placeholder="Digite a senha" />
+          <label for="adminPassword">Senha</label>
+          <input id="adminPassword" type="password" class="form-control" required autocomplete="current-password" />
         </div>
-        <button type="submit" class="btn btn-primary btn-full">Entrar</button>
+        <button type="submit" class="btn-rose" style="width: 100%;">Entrar</button>
       </form>
+      <div id="loginError" class="status-banner error">Senha incorreta. Tente novamente.</div>
     </section>
 
-    <!-- PAINEL -->
-    <section class="hidden" id="adminPanelSection">
-      <div class="admin-top">
-        <div>
-          <span class="section-label">GERENCIAMENTO POR CATEGORIA</span>
-          <h2>Galeria — LAS TICAS Studio</h2>
-        </div>
-        <div class="admin-actions">
-          <button type="button" class="btn btn-primary btn-sm" id="publishGithubBtn"><i class="fas fa-cloud-arrow-up"></i> Publicar Online</button>
-          <button type="button" class="btn btn-outline btn-sm" id="exportJsonBtn"><i class="fas fa-download"></i> Baixar JSON</button>
-        </div>
+    <section id="dashboardSection" style="display: none;">
+      <div class="admin-kicker">Gerenciamento por categoria</div>
+      <h1 class="admin-title">Galeria — LAS TICAS Studio</h1>
+
+      <div class="admin-top-actions">
+        <button id="downloadJsonBtn" type="button" class="btn-outline">Baixar JSON</button>
+        <a href="index.html" class="btn-outline">Ver Site</a>
       </div>
 
-      <!-- CONFIGURAÇÃO GITHUB -->
-      <div class="gh-bar">
-        <div class="form-group">
-          <label for="ghOwner">Usuário / Org GitHub</label>
-          <input type="text" id="ghOwner" placeholder="ex: lasticastudio" />
-        </div>
-        <div class="form-group">
-          <label for="ghRepo">Repositório</label>
-          <input type="text" id="ghRepo" placeholder="ex: lasticas-studio" />
-        </div>
-        <div class="form-group">
-          <label for="ghBranch">Branch</label>
-          <input type="text" id="ghBranch" placeholder="main" value="main" />
-        </div>
-        <div class="form-group">
-          <label for="ghToken">GitHub Token (Contents R/W)</label>
-          <input type="password" id="ghToken" placeholder="github_pat_..." />
-        </div>
+      <!-- Bloco de configuração oculto na interface -->
+      <div class="github-config-panel" aria-hidden="true">
+        <input id="ghOwner" type="hidden" value="silvawillyamwsp-oss" />
+        <input id="ghRepo" type="hidden" value="las-ticas" />
+        <input id="ghBranch" type="hidden" value="main" />
+        <input id="ghToken" type="hidden" value="" />
       </div>
-      <p class="status-msg" id="statusMsg"></p>
 
-      <div class="admin-grid">
-        <!-- FORMULÁRIO -->
-        <form class="admin-panel sticky-form" id="itemForm">
-          <h2 id="formTitle">Adicionar Nova Foto</h2>
-          <input type="hidden" id="editId" />
-
-          <div class="form-group">
-            <label for="itemCategory">Categoria</label>
-            <select id="itemCategory" required>
-              <option value="fineline">Fine Line &amp; Floral</option>
-              <option value="blackwork">Blackwork &amp; Sombras</option>
-              <option value="piercing">Body Piercing</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="itemTitle">Título do trabalho</label>
-            <input type="text" id="itemTitle" required placeholder="Ex: Borboleta Fine Line" />
-          </div>
-
-          <div class="form-group">
-            <label for="itemService">Serviço padrão no orçamento</label>
-            <select id="itemService">
-              <option value="Tatuagem">Tatuagem</option>
-              <option value="Body Piercing">Body Piercing</option>
-            </select>
-          </div>
-
-          <div class="form-group">
-            <label for="itemImageUrl">Caminho da imagem (.jpg)</label>
-            <input type="text" id="itemImageUrl" placeholder="assets/galeria/tattoo-floral.jpg" />
-          </div>
-
-          <div class="form-group">
-            <label for="itemImageFile">Ou enviar foto do aparelho (converte para .jpg)</label>
-            <input type="file" id="itemImageFile" accept="image/*,.heic,.heif,.webp,.png,.jpg,.jpeg" />
-          </div>
-
-          <div class="form-group">
-            <label for="itemDesc">Descrição</label>
-            <textarea id="itemDesc" rows="3" required placeholder="Ex: Traço fino no antebraço."></textarea>
-          </div>
-
-          <div class="admin-actions">
-            <button type="submit" class="btn btn-primary" id="saveBtn">Salvar Foto</button>
-            <button type="button" class="btn btn-outline hidden" id="cancelEditBtn">Cancelar Edição</button>
-          </div>
+      <section class="admin-card">
+        <h2>Gerenciar Categorias</h2>
+        <form id="categoryForm" class="category-manager-row">
+          <input
+            id="newCategoryName"
+            type="text"
+            class="form-control"
+            placeholder="Nome da nova categoria (Ex: Pontilhismo)"
+            required
+          />
+          <button type="submit" class="btn-outline">Adicionar Categoria</button>
         </form>
+        <div id="categoryChips" class="category-chips"></div>
+      </section>
 
-        <!-- BLOCOS SEPARADOS POR CATEGORIA -->
-        <div class="categories-stack">
-          <!-- CATEGORIA 1: FINE LINE & FLORAL -->
-          <div class="category-box">
-            <div class="category-header">
-              <div class="category-title-wrap">
-                <h3>Fine Line &amp; Floral</h3>
-                <span class="cat-count" id="count-fineline">0</span>
-              </div>
-              <button type="button" class="btn-mini add-cat" data-quick-add="fineline">
-                <i class="fas fa-plus"></i> Adicionar nesta categoria
-              </button>
+      <section class="admin-card">
+        <h2 id="formHeading">Adicionar Nova Foto</h2>
+        <form id="galleryForm">
+          <input type="hidden" id="editId" />
+          <input type="hidden" id="itemImage" />
+
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="itemCategory">Categoria</label>
+              <select id="itemCategory" class="form-control" required></select>
             </div>
-            <div class="admin-list" id="list-fineline"></div>
+
+            <div class="form-group">
+              <label for="itemTitle">Título</label>
+              <input id="itemTitle" type="text" class="form-control" placeholder="Ex: Flores no antebraço" required />
+            </div>
+
+            <div class="form-group full">
+              <label for="itemFile">Foto (salva e gera o caminho automaticamente em .jpg)</label>
+              <input id="itemFile" type="file" accept="image/*" class="form-control" />
+            </div>
+
+            <div class="form-group full">
+              <label for="itemDesc">Descrição (opcional)</label>
+              <textarea id="itemDesc" rows="3" class="form-control" placeholder="Opcional: deixe em branco se não quiser descrição."></textarea>
+            </div>
           </div>
 
-          <!-- CATEGORIA 2: BLACKWORK & SOMBRAS -->
-          <div class="category-box">
-            <div class="category-header">
-              <div class="category-title-wrap">
-                <h3>Blackwork &amp; Sombras</h3>
-                <span class="cat-count" id="count-blackwork">0</span>
-              </div>
-              <button type="button" class="btn-mini add-cat" data-quick-add="blackwork">
-                <i class="fas fa-plus"></i> Adicionar nesta categoria
-              </button>
-            </div>
-            <div class="admin-list" id="list-blackwork"></div>
+          <div class="form-actions">
+            <button id="saveItemBtn" type="submit" class="btn-rose">Salvar Foto</button>
+            <button id="publishOnlineBtn" type="button" class="btn-rose">Publicar Online</button>
+            <button id="cancelEditBtn" type="button" class="btn-outline" style="display: none;">Cancelar Edição</button>
           </div>
 
-          <!-- CATEGORIA 3: BODY PIERCING -->
-          <div class="category-box">
-            <div class="category-header">
-              <div class="category-title-wrap">
-                <h3>Body Piercing</h3>
-                <span class="cat-count" id="count-piercing">0</span>
-              </div>
-              <button type="button" class="btn-mini add-cat" data-quick-add="piercing">
-                <i class="fas fa-plus"></i> Adicionar nesta categoria
-              </button>
-            </div>
-            <div class="admin-list" id="list-piercing"></div>
-          </div>
-        </div>
-      </div>
+          <div id="statusBanner" class="status-banner"></div>
+        </form>
+      </section>
+
+      <div id="categoriesContainer"></div>
     </section>
   </main>
 

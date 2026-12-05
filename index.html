@@ -11,6 +11,62 @@
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;1,500&family=Montserrat:wght@300;400;600&family=Oswald:wght@600;700&family=Special+Elite&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <style>
+    /* Ordem vertical da seção de agendamento: texto -> formulário -> info */
+    #agendar .booking-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    #agendar .booking-info-top {
+      order: 1;
+    }
+
+    #agendar .booking-form {
+      order: 2;
+      width: 100%;
+    }
+
+    #agendar .booking-info-bottom {
+      order: 3;
+    }
+
+    /* Botão flutuante do Instagram logo acima do botão flutuante do WhatsApp */
+    .instagram-float {
+      position: fixed;
+      right: 24px;
+      bottom: 92px;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(45deg, #f58529, #dd2a7b, #8134af, #515bd4);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      text-decoration: none;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      z-index: 999;
+      transition: transform 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .instagram-float:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    @media (max-width: 768px) {
+      .instagram-float {
+        right: 18px;
+        bottom: 84px;
+        width: 52px;
+        height: 52px;
+        font-size: 1.4rem;
+      }
+    }
+  </style>
 </head>
 <body>
 
@@ -72,7 +128,7 @@
         <span class="section-label">NOSSA ESSÊNCIA</span>
         <h2>Onde a atitude <span class="street-highlight">STREET</span> encontra a <span class="delicate-highlight">delicadeza feminina</span>.</h2>
         <p>
-          O <strong>LAS TICAS</strong> reúne profissionais de tatuagem e body piercing em um ambiente seguro, acolhedor e autoral — equilibrando o peso urbano das ruas com o cuidado e a sensibilidade de cada traço e joia.
+          O <strong>LAS TICAS</strong> reúne profissionais de tatuagem e piercing em um ambiente seguro, acolhedor e autoral — equilibrando o peso urbano das ruas com o cuidado e a sensibilidade de cada traço e joia.
         </p>
         <ul class="about-features">
           <li><i class="fas fa-shield-alt"></i> Biossegurança rigorosa e materiais esterilizados/descartáveis</li>
@@ -88,7 +144,7 @@
     <div class="container">
       <div class="section-header">
         <span class="section-label">ESPECIALIDADES</span>
-        <h2>Tattoo &amp; Body Piercing</h2>
+        <h2>Tattoo &amp; Piercing</h2>
       </div>
 
       <div class="services-grid">
@@ -113,7 +169,7 @@
             <li>Facial &amp; Corporal (Septo, Medusa, Umbigo)</li>
             <li>Troca e Escolha de Joias</li>
           </ul>
-          <a href="#agendar" class="card-link" data-preset-service="Body Piercing">Agendar piercing <i class="fas fa-arrow-right"></i></a>
+          <a href="#agendar" class="card-link" data-preset-service="Piercing">Agendar piercing <i class="fas fa-arrow-right"></i></a>
         </div>
       </div>
     </div>
@@ -131,7 +187,7 @@
           <button class="filter-btn active" data-filter="all">Todos</button>
           <button class="filter-btn" data-filter="fineline">Fine Line &amp; Floral</button>
           <button class="filter-btn" data-filter="blackwork">Blackwork &amp; Sombras</button>
-          <button class="filter-btn" data-filter="piercing">Body Piercing</button>
+          <button class="filter-btn" data-filter="piercing">Piercing</button>
         </div>
       </div>
 
@@ -145,7 +201,7 @@
           </div>
         </article>
 
-        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Daith Coração &amp; Helix" data-desc="Perfuração auricular com joia em formato de coração e argola.">
+        <article class="gallery-card" data-category="piercing" data-service="Piercing" data-title="Daith Coração &amp; Helix" data-desc="Perfuração auricular com joia em formato de coração e argola.">
           <img src="assets/galeria/piercing-daith.jpg" alt="Piercing daith coração e helix" loading="lazy" />
           <div class="gallery-hover">
             <span class="badge-cat">Piercing</span>
@@ -163,7 +219,7 @@
           </div>
         </article>
 
-        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Septo &amp; Medusa" data-desc="Combinação facial com joias delicadas.">
+        <article class="gallery-card" data-category="piercing" data-service="Piercing" data-title="Septo &amp; Medusa" data-desc="Combinação facial com joias delicadas.">
           <img src="assets/galeria/piercing-septo.jpg" alt="Piercing no septo e medusa" loading="lazy" />
           <div class="gallery-hover">
             <span class="badge-cat">Piercing</span>
@@ -190,7 +246,7 @@
           </div>
         </article>
 
-        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Piercing no Umbigo" data-desc="Joia delicada com ponto de brilho.">
+        <article class="gallery-card" data-category="piercing" data-service="Piercing" data-title="Piercing no Umbigo" data-desc="Joia delicada com ponto de brilho.">
           <img src="assets/galeria/piercing-umbigo.jpg" alt="Piercing no umbigo" loading="lazy" />
           <div class="gallery-hover">
             <span class="badge-cat">Piercing</span>
@@ -199,7 +255,7 @@
           </div>
         </article>
 
-        <article class="gallery-card" data-category="piercing" data-service="Body Piercing" data-title="Composição Auricular" data-desc="Argolas e pontos de luz para o dia a dia.">
+        <article class="gallery-card" data-category="piercing" data-service="Piercing" data-title="Composição Auricular" data-desc="Argolas e pontos de luz para o dia a dia.">
           <img src="assets/galeria/piercing-orelha.jpg" alt="Composição de piercings na orelha" loading="lazy" />
           <div class="gallery-hover">
             <span class="badge-cat">Piercing</span>
@@ -244,7 +300,7 @@
 
         <div class="accordion-item">
           <button class="accordion-header" type="button" aria-expanded="false">
-            <span><i class="fas fa-gem care-icon"></i> Cuidados com o Body Piercing</span>
+            <span><i class="fas fa-gem care-icon"></i> Cuidados com o Piercing</span>
             <i class="fas fa-plus toggle-icon"></i>
           </button>
           <div class="accordion-body">
@@ -277,11 +333,38 @@
   <!-- AGENDAMENTO / ORÇAMENTO WHATSAPP -->
   <section class="section booking" id="agendar">
     <div class="container booking-grid">
-      <div class="booking-info">
+      <div class="booking-info booking-info-top">
         <span class="section-label">ORÇAMENTO &amp; AGENDA</span>
-        <h2>Pronta para criar sua próxima arte?</h2>
+        <h2>Vamos criar sua próxima arte?</h2>
         <p>Preencha os campos e abra uma conversa direta no WhatsApp com a mensagem já estruturada.</p>
+      </div>
 
+      <form class="booking-form" id="whatsappForm">
+        <div class="form-group">
+          <label for="nome">Seu Nome</label>
+          <input type="text" id="nome" name="nome" required placeholder="Ex: Marina Costa" />
+        </div>
+
+        <div class="form-group">
+          <label for="servico">Serviço</label>
+          <select id="servico" name="servico" required>
+            <option value="Tatuagem">Tatuagem</option>
+            <option value="Piercing">Piercing</option>
+            <option value="Troca de Joia">Troca de Joia</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="detalhes">Ideia, local do corpo e tamanho aproximado</label>
+          <textarea id="detalhes" name="detalhes" rows="4" required placeholder="Descreva sua ideia, região do corpo, tamanho em cm ou estilo desejado..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-full">
+          <i class="fab fa-whatsapp"></i> Enviar pelo WhatsApp
+        </button>
+      </form>
+
+      <div class="booking-info booking-info-bottom">
         <div class="info-list">
           <a href="https://www.instagram.com/lasticas_studio/" target="_blank" rel="noopener noreferrer" class="info-link">
             <i class="fab fa-instagram"></i>
@@ -298,31 +381,6 @@
           </a>
         </div>
       </div>
-
-      <form class="booking-form" id="whatsappForm">
-        <div class="form-group">
-          <label for="nome">Seu Nome</label>
-          <input type="text" id="nome" name="nome" required placeholder="Ex: Marina Costa" />
-        </div>
-
-        <div class="form-group">
-          <label for="servico">Serviço</label>
-          <select id="servico" name="servico" required>
-            <option value="Tatuagem">Tatuagem</option>
-            <option value="Body Piercing">Body Piercing</option>
-            <option value="Troca de Joia">Troca de Joia</option>
-          </select>
-        </div>
-
-        <div class="form-group">
-          <label for="detalhes">Ideia, local do corpo e tamanho aproximado</label>
-          <textarea id="detalhes" name="detalhes" rows="4" required placeholder="Descreva sua ideia, região do corpo, tamanho em cm ou estilo desejado..."></textarea>
-        </div>
-
-        <button type="submit" class="btn btn-primary btn-full">
-          <i class="fab fa-whatsapp"></i> Enviar pelo WhatsApp
-        </button>
-      </form>
     </div>
   </section>
 
@@ -330,13 +388,17 @@
   <footer class="footer">
     <div class="container footer-content">
       <div class="footer-brand">
-        <strong>LAS TICAS</strong> — Tattoo &amp; Piercing
+        <strong>LAS TICAS®</strong> — Tattoo &amp; Piercing
       </div>
       <p>&copy; <span id="year">2026</span> LAS TICAS Studio. Todos os direitos reservados.</p>
     </div>
   </footer>
 
-  <!-- BOTÃO FLUTUANTE WHATSAPP -->
+  <!-- BOTÕES FLUTUANTES INSTAGRAM E WHATSAPP -->
+  <a href="https://www.instagram.com/lasticas_studio/" target="_blank" rel="noopener noreferrer" class="instagram-float" id="instagramFloat" aria-label="Instagram LAS TICAS">
+    <i class="fab fa-instagram"></i>
+  </a>
+
   <a href="https://wa.me/551146474532" target="_blank" rel="noopener noreferrer" class="whatsapp-float" id="whatsappFloat" aria-label="WhatsApp LAS TICAS">
     <i class="fab fa-whatsapp"></i>
   </a>

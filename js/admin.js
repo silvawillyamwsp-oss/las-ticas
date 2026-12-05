@@ -1,370 +1,683 @@
-(() => {
-  const DRAFT_KEY = 'lasticas_gallery_draft_v1';
-  const AUTH_KEY = 'lasticas_admin_auth_v1';
-  const GH_CFG_KEY = 'lasticas_gh_cfg_v1';
-  const ADMIN_PASS = 'lasticas2026'; // Altere para a senha desejada
+const ADMIN_PASS = 'lasticas2026';
+const AUTH_KEY = 'lasticas_admin_auth_v1';
+const DRAFT_KEY = 'lasticas_gallery_draft_v1';
+const CATEGORIES_KEY = 'lasticas_gallery_categories_v1';
+const CONFIG_KEY = 'lasticas_github_config_v1';
 
-  const CATEGORIES = ['fineline', 'blackwork', 'piercing'];
+// Nunca coloque o token real aqui; guarde-o apenas no localStorage do navegador
+const DEFAULT_GH_CONFIG = {
+  owner: 'silvawillyamwsp-oss',
+  repo: 'las-ticas',
+  branch: 'main',
+  token: ''
+};
 
-  const loginSection = document.getElementById('loginSection');
-  const adminPanelSection = document.getElementById('adminPanelSection');
-  const loginForm = document.getElementById('loginForm');
-  const logoutBtn = document.getElementById('logoutBtn');
-  const statusMsg = document.getElementById('statusMsg');
+const DEFAULT_CATEGORIES = [
+  { id: 'fine-line', label: 'Fine Line & Floral' },
+  { id: 'blackwork', label: 'Blackwork & Sombras' },
+  { id: 'piercing', label: 'Piercing' }
+];
 
-  const ghOwnerInput = document.getElementById('ghOwner');
-  const ghRepoInput = document.getElementById('ghRepo');
-  const ghBranchInput = document.getElementById('ghBranch');
-  const ghTokenInput = document.getElementById('ghToken');
+let categories = [...DEFAULT_CATEGORIES];
+let galleryItems = [];
+let pendingUploads = {}; // { 'assets/galeria/arquivo.jpg': { base64, previewUrl } }
 
-  const itemForm = document.getElementById('itemForm');
-  const formTitle = document.getElementById('formTitle');
-  const editId = document.getElementById('editId');
-  const itemTitle = document.getElementById('itemTitle');
-  const itemCategory = document.getElementById('itemCategory');
-  const itemService = document.getElementById('itemService');
-  const itemImageUrl = document.getElementById('itemImageUrl');
-  const itemImageFile = document.getElementById('itemImageFile');
-  const itemDesc = document.getElementById('itemDesc');
-  const cancelEditBtn = document.getElementById('cancelEditBtn');
-  const saveBtn = document.getElementById('saveBtn');
+const loginSection = document.getElementById('loginSection');
+const dashboardSection = document.getElementById('dashboardSection');
+const loginForm = document.getElementById('loginForm');
+const adminPassword = document.getElementById('adminPassword');
+const loginError = document.getElementById('loginError');
+const logoutBtn = document.getElementById('logoutBtn');
 
-  let pendingUploads = [];
+const ghOwnerInput = document.getElementById('ghOwner');
+const ghRepoInput = document.getElementById('ghRepo');
+const ghBranchInput = document.getElementById('ghBranch');
+const ghTokenInput = document.getElementById('ghToken');
 
-  function setStatus(msg) {
-    if (statusMsg) statusMsg.textContent = msg;
+const publishOnlineBtn = document.getElementById('publishOnlineBtn');
+const downloadJsonBtn = document.getElementById('downloadJsonBtn');
+const statusBanner = document.getElementById('statusBanner');
+
+const categoryForm = document.getElementById('categoryForm');
+const newCategoryNameInput = document.getElementById('newCategoryName');
+const categoryChipsEl = document.getElementById('categoryChips');
+
+const galleryForm = document.getElementById('galleryForm');
+const formHeading = document.getElementById('formHeading');
+const editIdInput = document.getElementById('editId');
+const itemCategoryInput = document.getElementById('itemCategory');
+const itemTitleInput = document.getElementById('itemTitle');
+const itemImageInput = document.getElementById('itemImage');
+const itemFileInput = document.getElementById('itemFile');
+const itemDescInput = document.getElementById('itemDesc');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+const categoriesContainer = document.getElementById('categoriesContainer');
+
+function showStatus(message, isError = false) {
+  statusBanner.textContent = message;
+  statusBanner.classList.toggle('error', Boolean(isError));
+  statusBanner.style.display = 'block';
+}
+
+function getGhConfig() {
+  let saved = {};
+  try {
+    saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
+  } catch (_) {
+    saved = {};
   }
 
-  function getBadgeByCategory(cat) {
-    if (cat === 'piercing') return 'Piercing';
-    if (cat === 'blackwork') return 'Blackwork';
-    return 'Fine Line';
-  }
+  const inputToken = typeof ghTokenInput?.value === 'string' ? ghTokenInput.value.trim() : '';
+  const savedToken = typeof saved.token === 'string' ? saved.token.trim() : '';
+  const defaultToken = typeof DEFAULT_GH_CONFIG.token === 'string' ? DEFAULT_GH_CONFIG.token.trim() : '';
 
-  function getDefaultServiceByCategory(cat) {
-    return cat === 'piercing' ? 'Body Piercing' : 'Tatuagem';
-  }
+  return {
+    owner: (saved.owner || ghOwnerInput?.value || DEFAULT_GH_CONFIG.owner).trim(),
+    repo: (saved.repo || ghRepoInput?.value || DEFAULT_GH_CONFIG.repo).trim(),
+    branch: (saved.branch || ghBranchInput?.value || DEFAULT_GH_CONFIG.branch).trim(),
+    token: savedToken || inputToken || defaultToken
+  };
+}
 
-  // Ajusta o serviço automaticamente ao trocar a categoria (quando não está editando)
-  itemCategory.addEventListener('change', () => {
-    if (!editId.value) {
-      itemService.value = getDefaultServiceByCategory(itemCategory.value);
-    }
-  });
-
-  function loadGhConfig() {
-    try {
-      const cfg = JSON.parse(localStorage.getItem(GH_CFG_KEY) || '{}');
-      if (cfg.owner) ghOwnerInput.value = cfg.owner;
-      if (cfg.repo) ghRepoInput.value = cfg.repo;
-      if (cfg.branch) ghBranchInput.value = cfg.branch;
-      if (cfg.token) ghTokenInput.value = cfg.token;
-    } catch {}
-  }
-
-  function saveGhConfig() {
-    localStorage.setItem(GH_CFG_KEY, JSON.stringify({
-      owner: ghOwnerInput.value.trim(),
-      repo: ghRepoInput.value.trim(),
-      branch: ghBranchInput.value.trim() || 'main',
-      token: ghTokenInput.value.trim()
-    }));
-  }
-
-  [ghOwnerInput, ghRepoInput, ghBranchInput, ghTokenInput].forEach(el => {
-    el.addEventListener('change', saveGhConfig);
-  });
-
-  async function fetchRemoteGallery() {
-    try {
-      const res = await fetch(`data/galeria.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (res.ok) return await res.json();
-    } catch {}
-    return [];
-  }
-
-  function loadItems() {
-    try {
-      const raw = localStorage.getItem(DRAFT_KEY);
-      if (raw) return JSON.parse(raw);
-    } catch {}
-    return [];
-  }
-
-  function saveItems(items) {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(items));
-    renderAllCategories(items);
-  }
-
-  function fileToJpgDataUrl(file, maxWidth = 1200, quality = 0.84) {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      const reader = new FileReader();
-
-      reader.onload = e => {
-        img.onload = () => {
-          const scale = img.width > maxWidth ? maxWidth / img.width : 1;
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.round(img.width * scale);
-          canvas.height = Math.round(img.height * scale);
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#141414';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        };
-        img.onerror = reject;
-        img.src = e.target.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function slugify(str) {
-    return str
-      .toLowerCase()
+function slugify(text) {
+  return (
+    String(text || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'foto';
-  }
+      .replace(/^-+|-+$/g, '')
+  );
+}
 
-  function setLoggedIn(logged) {
-    sessionStorage.setItem(AUTH_KEY, logged ? '1' : '0');
-    loginSection.classList.toggle('hidden', logged);
-    adminPanelSection.classList.toggle('hidden', !logged);
-    logoutBtn.classList.toggle('hidden', !logged);
-    if (logged) {
-      loadGhConfig();
-      initPanel();
-    }
-  }
+function humanizeCategoryId(catId) {
+  const clean = String(catId || '').trim();
+  if (!clean) return 'Geral';
+  return clean
+    .split('-')
+    .filter(Boolean)
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(' ');
+}
 
-  async function initPanel() {
-    let items = loadItems();
-    if (!items.length) {
-      items = await fetchRemoteGallery();
-      saveItems(items);
-    } else {
-      renderAllCategories(items);
-    }
+function saveState() {
+  try {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(galleryItems));
+    localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
+  } catch (err) {
+    console.warn('Não foi possível salvar no localStorage:', err);
   }
+}
 
-  loginForm.addEventListener('submit', e => {
-    e.preventDefault();
-    if (document.getElementById('adminPass').value === ADMIN_PASS) {
-      setLoggedIn(true);
-    } else {
-      alert('Senha incorreta.');
+function syncCategoriesWithItems() {
+  const knownIds = new Set(categories.map((c) => c.id));
+  galleryItems.forEach((item) => {
+    const catId = String(item.category || '').trim();
+    if (catId && !knownIds.has(catId)) {
+      knownIds.add(catId);
+      categories.push({
+        id: catId,
+        label: item.categoryLabel || humanizeCategoryId(catId)
+      });
     }
   });
-
-  logoutBtn.addEventListener('click', () => setLoggedIn(false));
-
-  function resetForm(presetCat = 'fineline') {
-    editId.value = '';
-    formTitle.textContent = 'Adicionar Nova Foto';
-    saveBtn.textContent = 'Salvar Foto';
-    itemForm.reset();
-    itemCategory.value = presetCat;
-    itemService.value = getDefaultServiceByCategory(presetCat);
-    cancelEditBtn.classList.add('hidden');
+  if (categories.length === 0) {
+    categories = [...DEFAULT_CATEGORIES];
   }
+}
 
-  cancelEditBtn.addEventListener('click', () => resetForm(itemCategory.value));
-
-  // Botões "+ Adicionar nesta categoria"
-  document.querySelectorAll('[data-quick-add]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const cat = btn.getAttribute('data-quick-add');
-      resetForm(cat);
-      itemForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      itemTitle.focus();
-    });
+function renderCategorySelect(selectedId) {
+  const current = selectedId || itemCategoryInput.value || categories[0]?.id || 'fine-line';
+  itemCategoryInput.innerHTML = '';
+  categories.forEach((cat) => {
+    const opt = document.createElement('option');
+    opt.value = cat.id;
+    opt.textContent = cat.label;
+    itemCategoryInput.appendChild(opt);
   });
+  itemCategoryInput.value = categories.some((c) => c.id === current)
+    ? current
+    : categories[0]?.id || '';
+}
 
-  itemForm.addEventListener('submit', async e => {
-    e.preventDefault();
-    const items = loadItems();
-    const id = editId.value || String(Date.now());
-    const existing = items.find(i => i.id === id);
-    const title = itemTitle.value.trim();
-    const category = itemCategory.value;
+function renderCategoryChips() {
+  categoryChipsEl.innerHTML = '';
+  categories.forEach((cat) => {
+    const chip = document.createElement('span');
+    chip.className = 'category-chip';
 
-    let imagePath = itemImageUrl.value.trim() || (existing ? existing.image : 'assets/galeria/tattoo-floral.jpg');
+    const labelSpan = document.createElement('span');
+    labelSpan.textContent = cat.label;
 
-    if (itemImageFile.files && itemImageFile.files[0]) {
-      const jpgDataUrl = await fileToJpgDataUrl(itemImageFile.files[0]);
-      const filename = `${slugify(title)}-${Date.now()}.jpg`;
-      imagePath = `assets/galeria/${filename}`;
-      const base64Clean = jpgDataUrl.split(',')[1];
-      pendingUploads.push({ path: imagePath, base64: base64Clean });
+    chip.appendChild(labelSpan);
+
+    if (categories.length > 1) {
+      const removeBtn = document.createElement('button');
+      removeBtn.type = 'button';
+      removeBtn.className = 'category-chip-remove';
+      removeBtn.title = `Excluir categoria ${cat.label}`;
+      removeBtn.setAttribute('aria-label', `Excluir categoria ${cat.label}`);
+      removeBtn.textContent = '×';
+      removeBtn.addEventListener('click', () => deleteCategory(cat.id));
+      chip.appendChild(removeBtn);
     }
 
-    const record = {
-      id,
-      title,
-      category,
-      badge: getBadgeByCategory(category),
-      service: itemService.value,
-      image: imagePath,
-      alt: title,
-      desc: itemDesc.value.trim()
-    };
-
-    const nextItems = existing
-      ? items.map(i => (i.id === id ? record : i))
-      : [record, ...items];
-
-    saveItems(nextItems);
-    resetForm(category);
-    setStatus('Alteração salva localmente. Clique em "Publicar Online" para atualizar no site.');
+    categoryChipsEl.appendChild(chip);
   });
+}
 
-  function renderAllCategories(items) {
-    CATEGORIES.forEach(cat => {
-      const listEl = document.getElementById(`list-${cat}`);
-      const countEl = document.getElementById(`count-${cat}`);
-      if (!listEl || !countEl) return;
+function addCategory(name) {
+  const cleanLabel = String(name || '').trim();
+  if (!cleanLabel) {
+    showStatus('Digite um nome para a categoria.', true);
+    return;
+  }
 
-      const filtered = items.filter(item => item.category === cat);
-      countEl.textContent = String(filtered.length);
+  let id = slugify(cleanLabel) || `categoria-${Date.now()}`;
+  if (categories.some((c) => c.id === id)) {
+    id = `${id}-${Date.now().toString().slice(-3)}`;
+  }
 
-      if (!filtered.length) {
-        listEl.innerHTML = `<p class="empty-cat">Nenhuma foto cadastrada nesta categoria.</p>`;
+  categories.push({ id, label: cleanLabel });
+  saveState();
+  renderCategorySelect(id);
+  renderCategoryChips();
+  renderCategories();
+  showStatus(`Categoria "${cleanLabel}" adicionada. Clique em "Publicar Online" para aplicar no site.`);
+}
+
+function deleteCategory(catId) {
+  const target = categories.find((c) => c.id === catId);
+  if (!target) return;
+  if (categories.length <= 1) {
+    showStatus('É necessário manter ao menos uma categoria na galeria.', true);
+    return;
+  }
+
+  const count = galleryItems.filter((item) => item.category === catId).length;
+  const fallback = categories.find((c) => c.id !== catId);
+  const confirmMsg =
+    count > 0
+      ? `Excluir a categoria "${target.label}"? As ${count} foto(s) nela serão movidas para "${fallback.label}".`
+      : `Deseja excluir a categoria "${target.label}"?`;
+
+  if (!confirm(confirmMsg)) return;
+
+  if (count > 0 && fallback) {
+    galleryItems = galleryItems.map((item) =>
+      item.category === catId ? { ...item, category: fallback.id } : item
+    );
+  }
+
+  categories = categories.filter((c) => c.id !== catId);
+  saveState();
+  renderCategorySelect(fallback?.id);
+  renderCategoryChips();
+  renderCategories();
+  showStatus(`Categoria "${target.label}" removida. Clique em "Publicar Online" para aplicar no site.`);
+}
+
+categoryForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  addCategory(newCategoryNameInput.value);
+  newCategoryNameInput.value = '';
+});
+
+async function loadInitialGallery() {
+  try {
+    const savedCats = localStorage.getItem(CATEGORIES_KEY);
+    if (savedCats) {
+      const parsedCats = JSON.parse(savedCats);
+      if (Array.isArray(parsedCats) && parsedCats.length > 0) {
+        categories = parsedCats;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const draftRaw = localStorage.getItem(DRAFT_KEY);
+    if (draftRaw) {
+      const parsedDraft = JSON.parse(draftRaw);
+      if (Array.isArray(parsedDraft) && parsedDraft.length > 0) {
+        galleryItems = parsedDraft;
+        syncCategoriesWithItems();
+        renderCategorySelect();
+        renderCategoryChips();
+        renderCategories();
         return;
       }
-
-      listEl.innerHTML = filtered.map(item => `
-        <div class="admin-item">
-          <img src="${item.image}" alt="${item.alt || item.title}" />
-          <div>
-            <strong>${item.title}</strong>
-            <small>${item.desc}</small>
-            <small style="opacity:0.7;">${item.image}</small>
-          </div>
-          <div class="item-btns">
-            <button type="button" class="btn-mini" data-edit="${item.id}">
-              <i class="fas fa-pen"></i> Editar
-            </button>
-            <button type="button" class="btn-mini danger" data-del="${item.id}">
-              <i class="fas fa-trash"></i> Excluir
-            </button>
-          </div>
-        </div>
-      `).join('');
-    });
-
-    // Eventos de Editar
-    document.querySelectorAll('[data-edit]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = loadItems().find(i => i.id === btn.getAttribute('data-edit'));
-        if (!target) return;
-        editId.value = target.id;
-        formTitle.textContent = 'Editar Foto';
-        saveBtn.textContent = 'Atualizar Foto';
-        itemCategory.value = target.category;
-        itemTitle.value = target.title;
-        itemService.value = target.service || getDefaultServiceByCategory(target.category);
-        itemImageUrl.value = target.image;
-        itemDesc.value = target.desc;
-        cancelEditBtn.classList.remove('hidden');
-        itemForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    });
-
-    // Eventos de Excluir
-    document.querySelectorAll('[data-del]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const target = loadItems().find(i => i.id === btn.getAttribute('data-del'));
-        if (!target) return;
-        if (!confirm(`Excluir "${target.title}" desta categoria?`)) return;
-        saveItems(loadItems().filter(i => i.id !== target.id));
-        setStatus(`"${target.title}" removido da lista. Clique em "Publicar Online" para aplicar no site.`);
-      });
-    });
-  }
-
-  async function ghPutFile(owner, repo, branch, token, filePath, base64Content, message) {
-    const apiBase = `https://api.github.com/repos/${owner}/${repo}/contents/${filePath}`;
-    const headers = {
-      Authorization: `Bearer ${token}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json'
-    };
-
-    let sha;
-    const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
-    if (getRes.ok) {
-      const existing = await getRes.json();
-      sha = existing.sha;
     }
+  } catch (_) {}
 
-    const putRes = await fetch(apiBase, {
-      method: 'PUT',
-      headers,
-      body: JSON.stringify({
-        message,
-        content: base64Content,
-        branch,
-        ...(sha ? { sha } : {})
-      })
-    });
-
-    if (!putRes.ok) {
-      const errData = await putRes.json().catch(() => ({}));
-      throw new Error(errData.message || `Falha ao enviar ${filePath}`);
-    }
-  }
-
-  function utf8ToBase64(str) {
-    const bytes = new TextEncoder().encode(str);
-    let bin = '';
-    bytes.forEach(b => { bin += String.fromCharCode(b); });
-    return btoa(bin);
-  }
-
-  document.getElementById('publishGithubBtn').addEventListener('click', async () => {
-    saveGhConfig();
-    const owner = ghOwnerInput.value.trim();
-    const repo = ghRepoInput.value.trim();
-    const branch = ghBranchInput.value.trim() || 'main';
-    const token = ghTokenInput.value.trim();
-
-    if (!owner || !repo || !token) {
-      alert('Preencha Usuário/Org, Repositório e Token do GitHub para publicar online.');
+  try {
+    const response = await fetch(`data/galeria.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (response.ok) {
+      const data = await response.json();
+      galleryItems = Array.isArray(data) ? data : [];
+      syncCategoriesWithItems();
+      saveState();
+      renderCategorySelect();
+      renderCategoryChips();
+      renderCategories();
       return;
     }
+  } catch (err) {
+    console.warn('Falha ao carregar data/galeria.json:', err);
+  }
 
-    try {
-      setStatus('Publicando imagens e categorias no GitHub...');
+  galleryItems = [];
+  syncCategoriesWithItems();
+  renderCategorySelect();
+  renderCategoryChips();
+  renderCategories();
+}
 
-      for (const upload of pendingUploads) {
-        await ghPutFile(owner, repo, branch, token, upload.path, upload.base64, `Add ${upload.path}`);
-      }
-      pendingUploads = [];
+function fileToJpgBase64(file, quality = 0.86, maxWidth = 1600) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Falha ao ler o arquivo selecionado.'));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error('Arquivo de imagem inválido.'));
+      img.onload = () => {
+        let { width, height } = img;
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
 
-      const jsonStr = JSON.stringify(loadItems(), null, 2);
-      await ghPutFile(owner, repo, branch, token, 'data/galeria.json', utf8ToBase64(jsonStr), 'Update galeria.json via admin');
+        const dataUrl = canvas.toDataURL('image/jpeg', quality);
+        const base64 = dataUrl.split(',')[1];
+        resolve({ base64, dataUrl });
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
-      setStatus('Publicado com sucesso! O Netlify atualizará o site em instantes.');
-    } catch (err) {
-      setStatus(`Erro ao publicar: ${err.message}`);
+function buildAutoImagePath(titleText, fileName) {
+  const rawBase = titleText || (fileName ? fileName.replace(/\.[^.]+$/, '') : 'foto');
+  const slug = slugify(rawBase) || 'foto';
+  return `assets/galeria/${slug}-${Date.now()}.jpg`;
+}
+
+itemFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (!file) return;
+
+  try {
+    showStatus('Convertendo imagem para .jpg e gerando caminho automático...');
+    const { base64, dataUrl } = await fileToJpgBase64(file);
+    const filePath = buildAutoImagePath(itemTitleInput.value, file.name);
+
+    itemImageInput.value = filePath;
+    pendingUploads[filePath] = { base64, previewUrl: dataUrl };
+    showStatus(`Imagem pronta (${filePath}). Clique em "Salvar Foto" e depois em "Publicar Online".`);
+  } catch (err) {
+    showStatus(err.message || 'Erro ao processar imagem.', true);
+  }
+});
+
+function resetForm(defaultCategory) {
+  const fallbackCat = defaultCategory || categories[0]?.id || 'fine-line';
+  editIdInput.value = '';
+  formHeading.textContent = 'Adicionar Nova Foto';
+  renderCategorySelect(fallbackCat);
+  itemTitleInput.value = '';
+  itemImageInput.value = '';
+  itemFileInput.value = '';
+  itemDescInput.value = '';
+  cancelEditBtn.style.display = 'none';
+}
+
+cancelEditBtn.addEventListener('click', () => {
+  resetForm(itemCategoryInput.value);
+});
+
+galleryForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+
+  const title = itemTitleInput.value.trim();
+  const category = itemCategoryInput.value || categories[0]?.id || 'fine-line';
+  const description = itemDescInput.value ? itemDescInput.value.trim() : '';
+  const editingId = editIdInput.value;
+  const existingItem = editingId
+    ? galleryItems.find((entry) => String(entry.id) === String(editingId))
+    : null;
+
+  let image = itemImageInput.value.trim();
+  if (!image && existingItem?.image) {
+    image = existingItem.image;
+  }
+  if (!image && itemFileInput.files?.[0]) {
+    image = buildAutoImagePath(title, itemFileInput.files[0].name);
+  }
+
+  if (!title) {
+    showStatus('Preencha o título antes de salvar.', true);
+    return;
+  }
+
+  if (!image) {
+    showStatus('Selecione uma foto antes de salvar.', true);
+    return;
+  }
+
+  if (editingId && existingItem) {
+    galleryItems = galleryItems.map((item) =>
+      String(item.id) === String(editingId)
+        ? { ...item, title, category, image, description }
+        : item
+    );
+    showStatus(`Item "${title}" atualizado. Clique em "Publicar Online" para enviar ao site.`);
+  } else {
+    const newItem = {
+      id: `item-${Date.now()}`,
+      title,
+      category,
+      image,
+      description
+    };
+    galleryItems.unshift(newItem);
+    showStatus(`Item "${title}" adicionado. Clique em "Publicar Online" para enviar ao site.`);
+  }
+
+  saveState();
+  renderCategories();
+  resetForm(category);
+});
+
+function startEditItem(id) {
+  const item = galleryItems.find((entry) => String(entry.id) === String(id));
+  if (!item) return;
+
+  editIdInput.value = item.id;
+  formHeading.textContent = 'Editar Foto';
+  renderCategorySelect(item.category);
+  itemTitleInput.value = item.title || '';
+  itemImageInput.value = item.image || '';
+  itemFileInput.value = '';
+  itemDescInput.value = item.description || '';
+  cancelEditBtn.style.display = 'inline-flex';
+  galleryForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function deleteItem(id) {
+  const item = galleryItems.find((entry) => String(entry.id) === String(id));
+  const label = item ? `"${item.title}"` : 'este item';
+  if (!confirm(`Deseja remover ${label} da galeria?`)) return;
+
+  galleryItems = galleryItems.filter((entry) => String(entry.id) !== String(id));
+  saveState();
+  renderCategories();
+  showStatus('Item removido do rascunho. Clique em "Publicar Online" para aplicar no site.');
+}
+
+function renderCategories() {
+  categoriesContainer.innerHTML = '';
+
+  categories.forEach((cat) => {
+    const itemsInCat = galleryItems.filter((item) => item.category === cat.id);
+
+    const section = document.createElement('section');
+    section.className = 'category-section';
+
+    const header = document.createElement('div');
+    header.className = 'category-header';
+
+    const left = document.createElement('div');
+    left.className = 'category-header-left';
+
+    const h2 = document.createElement('h2');
+    h2.className = 'category-title';
+    h2.textContent = cat.label;
+
+    const badge = document.createElement('span');
+    badge.className = 'category-count';
+    badge.textContent = String(itemsInCat.length);
+
+    left.append(h2, badge);
+
+    const right = document.createElement('div');
+    right.className = 'category-header-right';
+
+    const addCatBtn = document.createElement('button');
+    addCatBtn.type = 'button';
+    addCatBtn.className = 'btn-outline btn-sm';
+    addCatBtn.textContent = '+ Adicionar nesta categoria';
+    addCatBtn.addEventListener('click', () => {
+      resetForm(cat.id);
+      itemTitleInput.focus();
+    });
+
+    right.appendChild(addCatBtn);
+
+    if (categories.length > 1) {
+      const delCatBtn = document.createElement('button');
+      delCatBtn.type = 'button';
+      delCatBtn.className = 'btn-outline btn-sm';
+      delCatBtn.textContent = 'Excluir categoria';
+      delCatBtn.addEventListener('click', () => deleteCategory(cat.id));
+      right.appendChild(delCatBtn);
+    }
+
+    header.append(left, right);
+    section.appendChild(header);
+
+    const list = document.createElement('div');
+    list.className = 'items-list';
+
+    if (itemsInCat.length === 0) {
+      const emptyMsg = document.createElement('p');
+      emptyMsg.style.color = '#9f9890';
+      emptyMsg.style.fontSize = '0.84rem';
+      emptyMsg.style.margin = '4px 0 0';
+      emptyMsg.textContent = 'Nenhuma foto cadastrada nesta categoria ainda.';
+      list.appendChild(emptyMsg);
+    } else {
+      itemsInCat.forEach((item) => {
+        const row = document.createElement('div');
+        row.className = 'admin-item';
+
+        const info = document.createElement('div');
+        info.className = 'admin-item-info';
+
+        const img = document.createElement('img');
+        img.className = 'admin-thumb';
+        img.alt = item.title || 'Foto da galeria';
+        const uploadEntry = pendingUploads[item.image];
+        img.src = uploadEntry ? uploadEntry.previewUrl : `${item.image}?t=${Date.now()}`;
+
+        const meta = document.createElement('div');
+        meta.className = 'admin-item-meta';
+
+        const titleEl = document.createElement('p');
+        titleEl.className = 'admin-item-title';
+        titleEl.textContent = item.title || 'Sem título';
+
+        const descEl = document.createElement('p');
+        descEl.className = 'admin-item-desc';
+        descEl.textContent = item.description || '';
+
+        const pathEl = document.createElement('p');
+        pathEl.className = 'admin-item-path';
+        pathEl.textContent = item.image || '';
+
+        meta.append(titleEl, descEl, pathEl);
+        info.append(img, meta);
+
+        const actions = document.createElement('div');
+        actions.className = 'admin-item-actions';
+
+        const editBtn = document.createElement('button');
+        editBtn.type = 'button';
+        editBtn.className = 'btn-outline btn-sm';
+        editBtn.textContent = '✎ Editar';
+        editBtn.addEventListener('click', () => startEditItem(item.id));
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'btn-outline btn-sm';
+        delBtn.textContent = '🗑 Excluir';
+        delBtn.addEventListener('click', () => deleteItem(item.id));
+
+        actions.append(editBtn, delBtn);
+        row.append(info, actions);
+        list.appendChild(row);
+      });
+    }
+
+    section.appendChild(list);
+    categoriesContainer.appendChild(section);
+  });
+}
+
+function toUtf8Base64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+async function getFileSha(config, filePath) {
+  const encodedPath = encodeURIComponent(filePath).replace(/%2F/g, '/');
+  const url = `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${encodedPath}?ref=${encodeURIComponent(config.branch)}`;
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${config.token}`,
+      Accept: 'application/vnd.github+json'
     }
   });
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Erro ao consultar ${filePath} (${res.status}): ${errText}`);
+  }
+  const json = await res.json();
+  return json.sha || null;
+}
 
-  document.getElementById('exportJsonBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(loadItems(), null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'galeria.json';
-    a.click();
-    URL.revokeObjectURL(url);
+async function putFileToGithub(config, filePath, base64Content, commitMessage) {
+  const sha = await getFileSha(config, filePath);
+  const encodedPath = encodeURIComponent(filePath).replace(/%2F/g, '/');
+  const url = `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${encodedPath}`;
+
+  const body = {
+    message: commitMessage,
+    content: base64Content,
+    branch: config.branch
+  };
+  if (sha) body.sha = sha;
+
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${config.token}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
   });
 
-  if (sessionStorage.getItem(AUTH_KEY) === '1') {
-    setLoggedIn(true);
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Falha ao enviar ${filePath} (${res.status}): ${errText}`);
   }
-})();
+}
+
+publishOnlineBtn.addEventListener('click', async () => {
+  const config = getGhConfig();
+  if (!config.token) {
+    showStatus('Token do GitHub não encontrado no navegador. Salve a configuração no localStorage antes de publicar.', true);
+    return;
+  }
+
+  publishOnlineBtn.disabled = true;
+  showStatus('Enviando imagens e atualizando data/galeria.json no GitHub...');
+
+  try {
+    const activePaths = new Set(galleryItems.map((item) => item.image));
+
+    for (const [filePath, uploadData] of Object.entries(pendingUploads)) {
+      if (activePaths.has(filePath)) {
+        await putFileToGithub(
+          config,
+          filePath,
+          uploadData.base64,
+          `Add ${filePath} via LAS TICAS admin`
+        );
+        delete pendingUploads[filePath];
+      }
+    }
+
+    const jsonContent = JSON.stringify(galleryItems, null, 2);
+    await putFileToGithub(
+      config,
+      'data/galeria.json',
+      toUtf8Base64(jsonContent),
+      'Update data/galeria.json via LAS TICAS admin'
+    );
+
+    saveState();
+    renderCategories();
+    showStatus('Publicado com sucesso no GitHub! O Netlify atualizará o site em instantes.');
+  } catch (err) {
+    showStatus(err.message || 'Erro ao publicar online.', true);
+  } finally {
+    publishOnlineBtn.disabled = false;
+  }
+});
+
+downloadJsonBtn.addEventListener('click', () => {
+  const blob = new Blob([JSON.stringify(galleryItems, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'galeria.json';
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+function setAuthenticated(isAuth) {
+  if (isAuth) {
+    sessionStorage.setItem(AUTH_KEY, '1');
+    loginSection.style.display = 'none';
+    dashboardSection.style.display = 'block';
+    logoutBtn.style.display = 'inline-flex';
+    loadInitialGallery();
+  } else {
+    sessionStorage.removeItem(AUTH_KEY);
+    loginSection.style.display = 'block';
+    dashboardSection.style.display = 'none';
+    logoutBtn.style.display = 'none';
+  }
+}
+
+loginForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (adminPassword.value === ADMIN_PASS) {
+    loginError.style.display = 'none';
+    setAuthenticated(true);
+  } else {
+    loginError.style.display = 'block';
+  }
+});
+
+logoutBtn.addEventListener('click', () => {
+  adminPassword.value = '';
+  setAuthenticated(false);
+});
+
+if (sessionStorage.getItem(AUTH_KEY) === '1') {
+  setAuthenticated(true);
+}
