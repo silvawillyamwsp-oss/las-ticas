@@ -1,683 +1,734 @@
-const ADMIN_PASS = 'lasticas2026';
-const AUTH_KEY = 'lasticas_admin_auth_v1';
-const DRAFT_KEY = 'lasticas_gallery_draft_v1';
-const CATEGORIES_KEY = 'lasticas_gallery_categories_v1';
-const CONFIG_KEY = 'lasticas_github_config_v1';
+(() => {
+  'use strict';
 
-// Nunca coloque o token real aqui; guarde-o apenas no localStorage do navegador
-const DEFAULT_GH_CONFIG = {
-  owner: 'silvawillyamwsp-oss',
-  repo: 'las-ticas',
-  branch: 'main',
-  token: ''
-};
+  const AUTH_KEY = 'lasticas_admin_auth_v1';
+  const PASS_KEY = 'lasticas_admin_pass_v1';
+  const DATA_KEY = 'lasticas_galeria_data_v1';
+  const ADMIN_PASS = 'lasticas2026';
+  const PUBLISH_ENDPOINT = '/.netlify/functions/publish';
 
-const DEFAULT_CATEGORIES = [
-  { id: 'fine-line', label: 'Fine Line & Floral' },
-  { id: 'blackwork', label: 'Blackwork & Sombras' },
-  { id: 'piercing', label: 'Piercing' }
-];
+  const DEFAULT_CATEGORIES = [
+    { id: 'fineline', label: 'Fine Line & Floral', badge: 'Fine Line', service: 'Tatuagem' },
+    { id: 'blackwork', label: 'Blackwork & Sombras', badge: 'Blackwork', service: 'Tatuagem' },
+    { id: 'piercing', label: 'Piercing', badge: 'Piercing', service: 'Piercing' }
+  ];
 
-let categories = [...DEFAULT_CATEGORIES];
-let galleryItems = [];
-let pendingUploads = {}; // { 'assets/galeria/arquivo.jpg': { base64, previewUrl } }
+  const DEFAULT_ITEMS = [
+    {
+      id: 'floral-folhagens',
+      title: 'Floral & Folhagens',
+      category: 'fineline',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-floral.jpg',
+      alt: 'Tatuagem floral no braço',
+      description: 'Composição orgânica com traços delicados.',
+      pendingFile: null
+    },
+    {
+      id: 'daith-coracao-helix',
+      title: 'Daith Coração & Helix',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-daith.jpg',
+      alt: 'Piercing daith coração e helix',
+      description: 'Perfuração auricular com joia em formato de coração e argola.',
+      pendingFile: null
+    },
+    {
+      id: 'ilustracao-sombras',
+      title: 'Ilustração & Sombras',
+      category: 'blackwork',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-mulan.jpg',
+      alt: 'Tatuagem estilo ilustração sombreada',
+      description: 'Traço marcante com sombreado expressivo.',
+      pendingFile: null
+    },
+    {
+      id: 'septo-medusa',
+      title: 'Septo & Medusa',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-septo.jpg',
+      alt: 'Piercing no septo e medusa',
+      description: 'Combinação facial com joias delicadas.',
+      pendingFile: null
+    },
+    {
+      id: 'mandala-simetrica',
+      title: 'Mandala Simétrica',
+      category: 'blackwork',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-mandala.jpg',
+      alt: 'Tatuagem de mandala no braço',
+      description: 'Detalhes geométricos e preenchimento em preto.',
+      pendingFile: null
+    },
+    {
+      id: 'serpente-flores',
+      title: 'Serpente & Flores',
+      category: 'fineline',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-serpente.jpg',
+      alt: 'Tatuagem de serpente com flores',
+      description: 'Movimento, traço fino e contraste equilibrado.',
+      pendingFile: null
+    },
+    {
+      id: 'piercing-umbigo',
+      title: 'Piercing no Umbigo',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-umbigo.jpg',
+      alt: 'Piercing no umbigo',
+      description: 'Joia delicada com ponto de brilho.',
+      pendingFile: null
+    },
+    {
+      id: 'composicao-auricular',
+      title: 'Composição Auricular',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-orelha.jpg',
+      alt: 'Composição de piercings na orelha',
+      description: 'Argolas e pontos de luz para o dia a dia.',
+      pendingFile: null
+    }
+  ];
 
-const loginSection = document.getElementById('loginSection');
-const dashboardSection = document.getElementById('dashboardSection');
-const loginForm = document.getElementById('loginForm');
-const adminPassword = document.getElementById('adminPassword');
-const loginError = document.getElementById('loginError');
-const logoutBtn = document.getElementById('logoutBtn');
+  // Elementos da UI
+  const loginScreen = document.getElementById('loginScreen');
+  const adminPanel = document.getElementById('adminPanel');
+  const loginForm = document.getElementById('loginForm');
+  const adminPasswordInput = document.getElementById('adminPassword');
+  const loginError = document.getElementById('loginError');
+  const logoutBtn = document.getElementById('logoutBtn');
 
-const ghOwnerInput = document.getElementById('ghOwner');
-const ghRepoInput = document.getElementById('ghRepo');
-const ghBranchInput = document.getElementById('ghBranch');
-const ghTokenInput = document.getElementById('ghToken');
+  const statusBanner = document.getElementById('statusBanner');
+  const itemForm = document.getElementById('itemForm');
+  const itemIdInput = document.getElementById('itemId');
+  const itemTitleInput = document.getElementById('itemTitle');
+  const itemCategorySelect = document.getElementById('itemCategory');
+  const itemServiceSelect = document.getElementById('itemService');
+  const itemImageFileInput = document.getElementById('itemImageFile');
+  const itemImagePathInput = document.getElementById('itemImagePath');
+  const itemDescInput = document.getElementById('itemDesc');
+  const formTitle = document.getElementById('formTitle');
+  const cancelEditBtn = document.getElementById('cancelEditBtn');
+  const previewImg = document.getElementById('previewImg');
+  const previewBadge = document.getElementById('previewBadge');
+  const previewTitle = document.getElementById('previewTitle');
+  const previewDesc = document.getElementById('previewDesc');
 
-const publishOnlineBtn = document.getElementById('publishOnlineBtn');
-const downloadJsonBtn = document.getElementById('downloadJsonBtn');
-const statusBanner = document.getElementById('statusBanner');
+  const categoryForm = document.getElementById('categoryForm');
+  const newCatLabelInput = document.getElementById('newCatLabel');
+  const newCatBadgeInput = document.getElementById('newCatBadge');
+  const newCatServiceSelect = document.getElementById('newCatService');
+  const categoryListEl = document.getElementById('categoryList');
 
-const categoryForm = document.getElementById('categoryForm');
-const newCategoryNameInput = document.getElementById('newCategoryName');
-const categoryChipsEl = document.getElementById('categoryChips');
+  const adminCardsGrid = document.getElementById('adminCardsGrid');
+  const adminFilterSelect = document.getElementById('adminFilterCategory');
+  const adminSearchInput = document.getElementById('adminSearch');
+  const totalCountEl = document.getElementById('totalCount');
 
-const galleryForm = document.getElementById('galleryForm');
-const formHeading = document.getElementById('formHeading');
-const editIdInput = document.getElementById('editId');
-const itemCategoryInput = document.getElementById('itemCategory');
-const itemTitleInput = document.getElementById('itemTitle');
-const itemImageInput = document.getElementById('itemImage');
-const itemFileInput = document.getElementById('itemFile');
-const itemDescInput = document.getElementById('itemDesc');
-const cancelEditBtn = document.getElementById('cancelEditBtn');
-const categoriesContainer = document.getElementById('categoriesContainer');
+  const exportJsonBtn = document.getElementById('exportJsonBtn');
+  const importJsonInput = document.getElementById('importJsonInput');
+  const publishGitHubBtn = document.getElementById('publishGitHubBtn');
+  const resetDefaultBtn = document.getElementById('resetDefaultBtn');
 
-function showStatus(message, isError = false) {
-  statusBanner.textContent = message;
-  statusBanner.classList.toggle('error', Boolean(isError));
-  statusBanner.style.display = 'block';
-}
-
-function getGhConfig() {
-  let saved = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}');
-  } catch (_) {
-    saved = {};
-  }
-
-  const inputToken = typeof ghTokenInput?.value === 'string' ? ghTokenInput.value.trim() : '';
-  const savedToken = typeof saved.token === 'string' ? saved.token.trim() : '';
-  const defaultToken = typeof DEFAULT_GH_CONFIG.token === 'string' ? DEFAULT_GH_CONFIG.token.trim() : '';
-
-  return {
-    owner: (saved.owner || ghOwnerInput?.value || DEFAULT_GH_CONFIG.owner).trim(),
-    repo: (saved.repo || ghRepoInput?.value || DEFAULT_GH_CONFIG.repo).trim(),
-    branch: (saved.branch || ghBranchInput?.value || DEFAULT_GH_CONFIG.branch).trim(),
-    token: savedToken || inputToken || defaultToken
+  let state = {
+    categories: [...DEFAULT_CATEGORIES],
+    items: [...DEFAULT_ITEMS]
   };
-}
+  let pendingImageBase64 = null;
 
-function slugify(text) {
-  return (
-    String(text || '')
+  function slugify(text) {
+    return String(text || '')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-  );
-}
-
-function humanizeCategoryId(catId) {
-  const clean = String(catId || '').trim();
-  if (!clean) return 'Geral';
-  return clean
-    .split('-')
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
-}
-
-function saveState() {
-  try {
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(galleryItems));
-    localStorage.setItem(CATEGORIES_KEY, JSON.stringify(categories));
-  } catch (err) {
-    console.warn('Não foi possível salvar no localStorage:', err);
-  }
-}
-
-function syncCategoriesWithItems() {
-  const knownIds = new Set(categories.map((c) => c.id));
-  galleryItems.forEach((item) => {
-    const catId = String(item.category || '').trim();
-    if (catId && !knownIds.has(catId)) {
-      knownIds.add(catId);
-      categories.push({
-        id: catId,
-        label: item.categoryLabel || humanizeCategoryId(catId)
-      });
-    }
-  });
-  if (categories.length === 0) {
-    categories = [...DEFAULT_CATEGORIES];
-  }
-}
-
-function renderCategorySelect(selectedId) {
-  const current = selectedId || itemCategoryInput.value || categories[0]?.id || 'fine-line';
-  itemCategoryInput.innerHTML = '';
-  categories.forEach((cat) => {
-    const opt = document.createElement('option');
-    opt.value = cat.id;
-    opt.textContent = cat.label;
-    itemCategoryInput.appendChild(opt);
-  });
-  itemCategoryInput.value = categories.some((c) => c.id === current)
-    ? current
-    : categories[0]?.id || '';
-}
-
-function renderCategoryChips() {
-  categoryChipsEl.innerHTML = '';
-  categories.forEach((cat) => {
-    const chip = document.createElement('span');
-    chip.className = 'category-chip';
-
-    const labelSpan = document.createElement('span');
-    labelSpan.textContent = cat.label;
-
-    chip.appendChild(labelSpan);
-
-    if (categories.length > 1) {
-      const removeBtn = document.createElement('button');
-      removeBtn.type = 'button';
-      removeBtn.className = 'category-chip-remove';
-      removeBtn.title = `Excluir categoria ${cat.label}`;
-      removeBtn.setAttribute('aria-label', `Excluir categoria ${cat.label}`);
-      removeBtn.textContent = '×';
-      removeBtn.addEventListener('click', () => deleteCategory(cat.id));
-      chip.appendChild(removeBtn);
-    }
-
-    categoryChipsEl.appendChild(chip);
-  });
-}
-
-function addCategory(name) {
-  const cleanLabel = String(name || '').trim();
-  if (!cleanLabel) {
-    showStatus('Digite um nome para a categoria.', true);
-    return;
+      .replace(/^-+|-+$/g, '') || 'item';
   }
 
-  let id = slugify(cleanLabel) || `categoria-${Date.now()}`;
-  if (categories.some((c) => c.id === id)) {
-    id = `${id}-${Date.now().toString().slice(-3)}`;
+  function showStatus(message, type = 'info') {
+    if (!statusBanner) return;
+    statusBanner.textContent = message;
+    statusBanner.className = `status-banner show ${type}`;
   }
 
-  categories.push({ id, label: cleanLabel });
-  saveState();
-  renderCategorySelect(id);
-  renderCategoryChips();
-  renderCategories();
-  showStatus(`Categoria "${cleanLabel}" adicionada. Clique em "Publicar Online" para aplicar no site.`);
-}
-
-function deleteCategory(catId) {
-  const target = categories.find((c) => c.id === catId);
-  if (!target) return;
-  if (categories.length <= 1) {
-    showStatus('É necessário manter ao menos uma categoria na galeria.', true);
-    return;
+  function clearStatus() {
+    if (!statusBanner) return;
+    statusBanner.textContent = '';
+    statusBanner.className = 'status-banner';
   }
 
-  const count = galleryItems.filter((item) => item.category === catId).length;
-  const fallback = categories.find((c) => c.id !== catId);
-  const confirmMsg =
-    count > 0
-      ? `Excluir a categoria "${target.label}"? As ${count} foto(s) nela serão movidas para "${fallback.label}".`
-      : `Deseja excluir a categoria "${target.label}"?`;
+  function normalizeState(raw) {
+    const categories = Array.isArray(raw?.categories) && raw.categories.length
+      ? raw.categories.map((c) => ({
+          id: slugify(c.id || c.label),
+          label: String(c.label || c.id || 'Categoria').trim(),
+          badge: String(c.badge || c.label || 'Categoria').trim(),
+          service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
+        }))
+      : [...DEFAULT_CATEGORIES];
 
-  if (!confirm(confirmMsg)) return;
+    const validCatIds = new Set(categories.map((c) => c.id));
+    const fallbackCat = categories[0]?.id || 'fineline';
 
-  if (count > 0 && fallback) {
-    galleryItems = galleryItems.map((item) =>
-      item.category === catId ? { ...item, category: fallback.id } : item
-    );
+    const items = Array.isArray(raw?.items)
+      ? raw.items.map((item, idx) => {
+          const catId = validCatIds.has(item.category) ? item.category : fallbackCat;
+          const catObj = categories.find((c) => c.id === catId);
+          const slug = slugify(item.title || `foto-${idx + 1}`);
+          const image = String(item.image || `assets/galeria/${slug}.jpg`).trim();
+          return {
+            id: String(item.id || `${slug}-${idx + 1}`),
+            title: String(item.title || 'Sem título').trim(),
+            category: catId,
+            service: item.service || catObj?.service || 'Tatuagem',
+            image,
+            alt: String(item.alt || item.title || 'Foto da galeria LAS TICAS').trim(),
+            description: String(item.description || '').trim(),
+            pendingFile: null
+          };
+        })
+      : [...DEFAULT_ITEMS];
+
+    return { categories, items };
   }
 
-  categories = categories.filter((c) => c.id !== catId);
-  saveState();
-  renderCategorySelect(fallback?.id);
-  renderCategoryChips();
-  renderCategories();
-  showStatus(`Categoria "${target.label}" removida. Clique em "Publicar Online" para aplicar no site.`);
-}
+  function saveLocalState() {
+    const serializable = {
+      categories: state.categories,
+      items: state.items.map(({ pendingFile, ...rest }) => rest)
+    };
+    localStorage.setItem(DATA_KEY, JSON.stringify(serializable));
+  }
 
-categoryForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  addCategory(newCategoryNameInput.value);
-  newCategoryNameInput.value = '';
-});
-
-async function loadInitialGallery() {
-  try {
-    const savedCats = localStorage.getItem(CATEGORIES_KEY);
-    if (savedCats) {
-      const parsedCats = JSON.parse(savedCats);
-      if (Array.isArray(parsedCats) && parsedCats.length > 0) {
-        categories = parsedCats;
+  async function loadInitialState() {
+    const saved = localStorage.getItem(DATA_KEY);
+    if (saved) {
+      try {
+        state = normalizeState(JSON.parse(saved));
+        return;
+      } catch {
+        // Ignora JSON inválido e tenta carregar de data/galeria.json
       }
     }
-  } catch (_) {}
 
-  try {
-    const draftRaw = localStorage.getItem(DRAFT_KEY);
-    if (draftRaw) {
-      const parsedDraft = JSON.parse(draftRaw);
-      if (Array.isArray(parsedDraft) && parsedDraft.length > 0) {
-        galleryItems = parsedDraft;
-        syncCategoriesWithItems();
-        renderCategorySelect();
-        renderCategoryChips();
-        renderCategories();
+    try {
+      const res = await fetch('data/galeria.json', { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        state = normalizeState(json);
+        saveLocalState();
         return;
       }
-    }
-  } catch (_) {}
-
-  try {
-    const response = await fetch(`data/galeria.json?t=${Date.now()}`, { cache: 'no-store' });
-    if (response.ok) {
-      const data = await response.json();
-      galleryItems = Array.isArray(data) ? data : [];
-      syncCategoriesWithItems();
-      saveState();
-      renderCategorySelect();
-      renderCategoryChips();
-      renderCategories();
-      return;
-    }
-  } catch (err) {
-    console.warn('Falha ao carregar data/galeria.json:', err);
-  }
-
-  galleryItems = [];
-  syncCategoriesWithItems();
-  renderCategorySelect();
-  renderCategoryChips();
-  renderCategories();
-}
-
-function fileToJpgBase64(file, quality = 0.86, maxWidth = 1600) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Falha ao ler o arquivo selecionado.'));
-    reader.onload = () => {
-      const img = new Image();
-      img.onerror = () => reject(new Error('Arquivo de imagem inválido.'));
-      img.onload = () => {
-        let { width, height } = img;
-        if (width > maxWidth) {
-          height = Math.round((height * maxWidth) / width);
-          width = maxWidth;
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, width, height);
-        ctx.drawImage(img, 0, 0, width, height);
-
-        const dataUrl = canvas.toDataURL('image/jpeg', quality);
-        const base64 = dataUrl.split(',')[1];
-        resolve({ base64, dataUrl });
-      };
-      img.src = reader.result;
-    };
-    reader.readAsDataURL(file);
-  });
-}
-
-function buildAutoImagePath(titleText, fileName) {
-  const rawBase = titleText || (fileName ? fileName.replace(/\.[^.]+$/, '') : 'foto');
-  const slug = slugify(rawBase) || 'foto';
-  return `assets/galeria/${slug}-${Date.now()}.jpg`;
-}
-
-itemFileInput.addEventListener('change', async (e) => {
-  const file = e.target.files && e.target.files[0];
-  if (!file) return;
-
-  try {
-    showStatus('Convertendo imagem para .jpg e gerando caminho automático...');
-    const { base64, dataUrl } = await fileToJpgBase64(file);
-    const filePath = buildAutoImagePath(itemTitleInput.value, file.name);
-
-    itemImageInput.value = filePath;
-    pendingUploads[filePath] = { base64, previewUrl: dataUrl };
-    showStatus(`Imagem pronta (${filePath}). Clique em "Salvar Foto" e depois em "Publicar Online".`);
-  } catch (err) {
-    showStatus(err.message || 'Erro ao processar imagem.', true);
-  }
-});
-
-function resetForm(defaultCategory) {
-  const fallbackCat = defaultCategory || categories[0]?.id || 'fine-line';
-  editIdInput.value = '';
-  formHeading.textContent = 'Adicionar Nova Foto';
-  renderCategorySelect(fallbackCat);
-  itemTitleInput.value = '';
-  itemImageInput.value = '';
-  itemFileInput.value = '';
-  itemDescInput.value = '';
-  cancelEditBtn.style.display = 'none';
-}
-
-cancelEditBtn.addEventListener('click', () => {
-  resetForm(itemCategoryInput.value);
-});
-
-galleryForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-
-  const title = itemTitleInput.value.trim();
-  const category = itemCategoryInput.value || categories[0]?.id || 'fine-line';
-  const description = itemDescInput.value ? itemDescInput.value.trim() : '';
-  const editingId = editIdInput.value;
-  const existingItem = editingId
-    ? galleryItems.find((entry) => String(entry.id) === String(editingId))
-    : null;
-
-  let image = itemImageInput.value.trim();
-  if (!image && existingItem?.image) {
-    image = existingItem.image;
-  }
-  if (!image && itemFileInput.files?.[0]) {
-    image = buildAutoImagePath(title, itemFileInput.files[0].name);
-  }
-
-  if (!title) {
-    showStatus('Preencha o título antes de salvar.', true);
-    return;
-  }
-
-  if (!image) {
-    showStatus('Selecione uma foto antes de salvar.', true);
-    return;
-  }
-
-  if (editingId && existingItem) {
-    galleryItems = galleryItems.map((item) =>
-      String(item.id) === String(editingId)
-        ? { ...item, title, category, image, description }
-        : item
-    );
-    showStatus(`Item "${title}" atualizado. Clique em "Publicar Online" para enviar ao site.`);
-  } else {
-    const newItem = {
-      id: `item-${Date.now()}`,
-      title,
-      category,
-      image,
-      description
-    };
-    galleryItems.unshift(newItem);
-    showStatus(`Item "${title}" adicionado. Clique em "Publicar Online" para enviar ao site.`);
-  }
-
-  saveState();
-  renderCategories();
-  resetForm(category);
-});
-
-function startEditItem(id) {
-  const item = galleryItems.find((entry) => String(entry.id) === String(id));
-  if (!item) return;
-
-  editIdInput.value = item.id;
-  formHeading.textContent = 'Editar Foto';
-  renderCategorySelect(item.category);
-  itemTitleInput.value = item.title || '';
-  itemImageInput.value = item.image || '';
-  itemFileInput.value = '';
-  itemDescInput.value = item.description || '';
-  cancelEditBtn.style.display = 'inline-flex';
-  galleryForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
-}
-
-function deleteItem(id) {
-  const item = galleryItems.find((entry) => String(entry.id) === String(id));
-  const label = item ? `"${item.title}"` : 'este item';
-  if (!confirm(`Deseja remover ${label} da galeria?`)) return;
-
-  galleryItems = galleryItems.filter((entry) => String(entry.id) !== String(id));
-  saveState();
-  renderCategories();
-  showStatus('Item removido do rascunho. Clique em "Publicar Online" para aplicar no site.');
-}
-
-function renderCategories() {
-  categoriesContainer.innerHTML = '';
-
-  categories.forEach((cat) => {
-    const itemsInCat = galleryItems.filter((item) => item.category === cat.id);
-
-    const section = document.createElement('section');
-    section.className = 'category-section';
-
-    const header = document.createElement('div');
-    header.className = 'category-header';
-
-    const left = document.createElement('div');
-    left.className = 'category-header-left';
-
-    const h2 = document.createElement('h2');
-    h2.className = 'category-title';
-    h2.textContent = cat.label;
-
-    const badge = document.createElement('span');
-    badge.className = 'category-count';
-    badge.textContent = String(itemsInCat.length);
-
-    left.append(h2, badge);
-
-    const right = document.createElement('div');
-    right.className = 'category-header-right';
-
-    const addCatBtn = document.createElement('button');
-    addCatBtn.type = 'button';
-    addCatBtn.className = 'btn-outline btn-sm';
-    addCatBtn.textContent = '+ Adicionar nesta categoria';
-    addCatBtn.addEventListener('click', () => {
-      resetForm(cat.id);
-      itemTitleInput.focus();
-    });
-
-    right.appendChild(addCatBtn);
-
-    if (categories.length > 1) {
-      const delCatBtn = document.createElement('button');
-      delCatBtn.type = 'button';
-      delCatBtn.className = 'btn-outline btn-sm';
-      delCatBtn.textContent = 'Excluir categoria';
-      delCatBtn.addEventListener('click', () => deleteCategory(cat.id));
-      right.appendChild(delCatBtn);
+    } catch {
+      // Fallback para dados padrão
     }
 
-    header.append(left, right);
-    section.appendChild(header);
-
-    const list = document.createElement('div');
-    list.className = 'items-list';
-
-    if (itemsInCat.length === 0) {
-      const emptyMsg = document.createElement('p');
-      emptyMsg.style.color = '#9f9890';
-      emptyMsg.style.fontSize = '0.84rem';
-      emptyMsg.style.margin = '4px 0 0';
-      emptyMsg.textContent = 'Nenhuma foto cadastrada nesta categoria ainda.';
-      list.appendChild(emptyMsg);
-    } else {
-      itemsInCat.forEach((item) => {
-        const row = document.createElement('div');
-        row.className = 'admin-item';
-
-        const info = document.createElement('div');
-        info.className = 'admin-item-info';
-
-        const img = document.createElement('img');
-        img.className = 'admin-thumb';
-        img.alt = item.title || 'Foto da galeria';
-        const uploadEntry = pendingUploads[item.image];
-        img.src = uploadEntry ? uploadEntry.previewUrl : `${item.image}?t=${Date.now()}`;
-
-        const meta = document.createElement('div');
-        meta.className = 'admin-item-meta';
-
-        const titleEl = document.createElement('p');
-        titleEl.className = 'admin-item-title';
-        titleEl.textContent = item.title || 'Sem título';
-
-        const descEl = document.createElement('p');
-        descEl.className = 'admin-item-desc';
-        descEl.textContent = item.description || '';
-
-        const pathEl = document.createElement('p');
-        pathEl.className = 'admin-item-path';
-        pathEl.textContent = item.image || '';
-
-        meta.append(titleEl, descEl, pathEl);
-        info.append(img, meta);
-
-        const actions = document.createElement('div');
-        actions.className = 'admin-item-actions';
-
-        const editBtn = document.createElement('button');
-        editBtn.type = 'button';
-        editBtn.className = 'btn-outline btn-sm';
-        editBtn.textContent = '✎ Editar';
-        editBtn.addEventListener('click', () => startEditItem(item.id));
-
-        const delBtn = document.createElement('button');
-        delBtn.type = 'button';
-        delBtn.className = 'btn-outline btn-sm';
-        delBtn.textContent = '🗑 Excluir';
-        delBtn.addEventListener('click', () => deleteItem(item.id));
-
-        actions.append(editBtn, delBtn);
-        row.append(info, actions);
-        list.appendChild(row);
-      });
-    }
-
-    section.appendChild(list);
-    categoriesContainer.appendChild(section);
-  });
-}
-
-function toUtf8Base64(str) {
-  const bytes = new TextEncoder().encode(str);
-  let binary = '';
-  for (let i = 0; i < bytes.length; i += 1) {
-    binary += String.fromCharCode(bytes[i]);
-  }
-  return btoa(binary);
-}
-
-async function getFileSha(config, filePath) {
-  const encodedPath = encodeURIComponent(filePath).replace(/%2F/g, '/');
-  const url = `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${encodedPath}?ref=${encodeURIComponent(config.branch)}`;
-  const res = await fetch(url, {
-    headers: {
-      Authorization: `Bearer ${config.token}`,
-      Accept: 'application/vnd.github+json'
-    }
-  });
-  if (res.status === 404) return null;
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Erro ao consultar ${filePath} (${res.status}): ${errText}`);
-  }
-  const json = await res.json();
-  return json.sha || null;
-}
-
-async function putFileToGithub(config, filePath, base64Content, commitMessage) {
-  const sha = await getFileSha(config, filePath);
-  const encodedPath = encodeURIComponent(filePath).replace(/%2F/g, '/');
-  const url = `https://api.github.com/repos/${config.owner}/${config.repo}/contents/${encodedPath}`;
-
-  const body = {
-    message: commitMessage,
-    content: base64Content,
-    branch: config.branch
-  };
-  if (sha) body.sha = sha;
-
-  const res = await fetch(url, {
-    method: 'PUT',
-    headers: {
-      Authorization: `Bearer ${config.token}`,
-      Accept: 'application/vnd.github+json',
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify(body)
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Falha ao enviar ${filePath} (${res.status}): ${errText}`);
-  }
-}
-
-publishOnlineBtn.addEventListener('click', async () => {
-  const config = getGhConfig();
-  if (!config.token) {
-    showStatus('Token do GitHub não encontrado no navegador. Salve a configuração no localStorage antes de publicar.', true);
-    return;
+    state = normalizeState({ categories: DEFAULT_CATEGORIES, items: DEFAULT_ITEMS });
   }
 
-  publishOnlineBtn.disabled = true;
-  showStatus('Enviando imagens e atualizando data/galeria.json no GitHub...');
+  function renderCategoryOptions() {
+    const optionsHtml = state.categories
+      .map((c) => `<option value="${c.id}">${c.label}</option>`)
+      .join('');
 
-  try {
-    const activePaths = new Set(galleryItems.map((item) => item.image));
-
-    for (const [filePath, uploadData] of Object.entries(pendingUploads)) {
-      if (activePaths.has(filePath)) {
-        await putFileToGithub(
-          config,
-          filePath,
-          uploadData.base64,
-          `Add ${filePath} via LAS TICAS admin`
-        );
-        delete pendingUploads[filePath];
+    if (itemCategorySelect) {
+      const currentVal = itemCategorySelect.value;
+      itemCategorySelect.innerHTML = optionsHtml;
+      if (state.categories.some((c) => c.id === currentVal)) {
+        itemCategorySelect.value = currentVal;
       }
     }
 
-    const jsonContent = JSON.stringify(galleryItems, null, 2);
-    await putFileToGithub(
-      config,
-      'data/galeria.json',
-      toUtf8Base64(jsonContent),
-      'Update data/galeria.json via LAS TICAS admin'
-    );
+    if (adminFilterSelect) {
+      const currentFilter = adminFilterSelect.value;
+      adminFilterSelect.innerHTML = `<option value="all">Todas as categorias</option>${optionsHtml}`;
+      if (currentFilter === 'all' || state.categories.some((c) => c.id === currentFilter)) {
+        adminFilterSelect.value = currentFilter || 'all';
+      }
+    }
 
-    saveState();
-    renderCategories();
-    showStatus('Publicado com sucesso no GitHub! O Netlify atualizará o site em instantes.');
-  } catch (err) {
-    showStatus(err.message || 'Erro ao publicar online.', true);
-  } finally {
-    publishOnlineBtn.disabled = false;
+    if (categoryListEl) {
+      categoryListEl.innerHTML = state.categories
+        .map((c) => {
+          const count = state.items.filter((i) => i.category === c.id).length;
+          const canDelete = state.categories.length > 1 && count === 0;
+          return `
+            <div class="category-chip">
+              <span><strong>${c.label}</strong> (${c.badge} • ${c.service}) — ${count}</span>
+              ${
+                canDelete
+                  ? `<button type="button" class="chip-remove" data-remove-cat="${c.id}" title="Remover categoria">&times;</button>`
+                  : ''
+              }
+            </div>
+          `;
+        })
+        .join('');
+    }
   }
-});
 
-downloadJsonBtn.addEventListener('click', () => {
-  const blob = new Blob([JSON.stringify(galleryItems, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'galeria.json';
-  a.click();
-  URL.revokeObjectURL(url);
-});
+  function updateAutoPath() {
+    if (!itemImageFileInput?.files?.length && !itemIdInput.value) {
+      const titleSlug = slugify(itemTitleInput.value || 'nova-arte');
+      itemImagePathInput.value = `assets/galeria/${titleSlug}.jpg`;
+    }
+  }
 
-function setAuthenticated(isAuth) {
-  if (isAuth) {
+  function updatePreview() {
+    const title = itemTitleInput.value.trim() || 'Título da Obra';
+    const desc = itemDescInput.value.trim();
+    const catId = itemCategorySelect.value;
+    const catObj = state.categories.find((c) => c.id === catId) || state.categories[0];
+
+    if (previewTitle) previewTitle.textContent = title;
+    if (previewDesc) {
+      previewDesc.textContent = desc;
+      previewDesc.style.display = desc ? 'block' : 'none';
+    }
+    if (previewBadge) previewBadge.textContent = catObj?.badge || 'Galeria';
+
+    if (previewImg) {
+      const src = pendingImageBase64
+        ? `data:image/jpeg;base64,${pendingImageBase64}`
+        : (itemImagePathInput.value.trim() || 'assets/logo-lasticas.jpg');
+      previewImg.src = src;
+    }
+  }
+
+  function renderCards() {
+    if (!adminCardsGrid) return;
+    const filterCat = adminFilterSelect?.value || 'all';
+    const query = (adminSearchInput?.value || '').trim().toLowerCase();
+
+    const filtered = state.items.filter((item) => {
+      const matchCat = filterCat === 'all' || item.category === filterCat;
+      const matchQuery =
+        !query ||
+        item.title.toLowerCase().includes(query) ||
+        item.description.toLowerCase().includes(query) ||
+        item.image.toLowerCase().includes(query);
+      return matchCat && matchQuery;
+    });
+
+    if (totalCountEl) {
+      totalCountEl.textContent = String(state.items.length);
+    }
+
+    if (!filtered.length) {
+      adminCardsGrid.innerHTML = '<p class="empty-msg">Nenhum item encontrado com os filtros atuais.</p>';
+      return;
+    }
+
+    adminCardsGrid.innerHTML = filtered
+      .map((item) => {
+        const catObj = state.categories.find((c) => c.id === item.category);
+        const badgeLabel = catObj?.badge || item.category;
+        const hasPendingBadge = item.pendingFile
+          ? '<span class="tag-pending">Nova imagem pendente</span>'
+          : '';
+
+        return `
+          <article class="admin-item-card" data-id="${item.id}">
+            <div class="admin-item-thumb">
+              <img src="${item.image}" alt="${item.alt}" loading="lazy" onerror="this.src='assets/logo-lasticas.jpg'" />
+              <span class="badge-cat">${badgeLabel}</span>
+              ${hasPendingBadge}
+            </div>
+            <div class="admin-item-body">
+              <h4>${item.title}</h4>
+              ${item.description ? `<p>${item.description}</p>` : ''}
+              <small class="item-path">${item.image}</small>
+              <div class="admin-item-actions">
+                <button type="button" class="btn btn-sm btn-outline" data-edit="${item.id}">Editar</button>
+                <button type="button" class="btn btn-sm btn-danger" data-delete="${item.id}">Excluir</button>
+              </div>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
+  }
+
+  function resetForm() {
+    itemIdInput.value = '';
+    itemForm.reset();
+    pendingImageBase64 = null;
+    formTitle.textContent = 'Adicionar Novo Item';
+    cancelEditBtn.style.display = 'none';
+    updateAutoPath();
+    updatePreview();
+  }
+
+  function fileToJpegBase64(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1600;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width > height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          const base64 = dataUrl.split(',')[1] || '';
+          resolve(base64);
+        };
+        img.onerror = reject;
+        img.src = reader.result;
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function getActivePassword() {
+    return sessionStorage.getItem(PASS_KEY) || adminPasswordInput?.value || ADMIN_PASS;
+  }
+
+  async function publishToServer() {
+    const password = getActivePassword();
+    if (!password) {
+      showStatus('Sessão expirada. Faça login novamente para publicar.', 'error');
+      return;
+    }
+
+    const filesToUpload = [];
+
+    // 1. Imagens novas pendentes
+    for (const item of state.items) {
+      if (item.pendingFile) {
+        filesToUpload.push({
+          path: item.image,
+          contentBase64: item.pendingFile
+        });
+      }
+    }
+
+    // 2. JSON atualizado da galeria (sem pendingFile)
+    const galleryPayload = {
+      updatedAt: new Date().toISOString(),
+      categories: state.categories,
+      items: state.items.map(({ pendingFile, ...rest }) => rest)
+    };
+
+    const jsonString = JSON.stringify(galleryPayload, null, 2);
+    const jsonBase64 = btoa(unescape(encodeURIComponent(jsonString)));
+
+    filesToUpload.push({
+      path: 'data/galeria.json',
+      contentBase64: jsonBase64
+    });
+
+    publishGitHubBtn.disabled = true;
+    const originalText = publishGitHubBtn.innerHTML;
+    publishGitHubBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Publicando...';
+    showStatus('Enviando alterações para o servidor e GitHub...', 'info');
+
+    try {
+      const response = await fetch(PUBLISH_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          password,
+          commitMessage: 'Atualiza galeria e categorias via painel LAS TICAS',
+          files: filesToUpload
+        })
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || `Falha na publicação (${response.status}).`);
+      }
+
+      state.items = state.items.map((item) => ({ ...item, pendingFile: null }));
+      saveLocalState();
+      renderCards();
+
+      showStatus(
+        `Publicado com sucesso! ${data.published || filesToUpload.length} ficheiro(s) enviados ao GitHub. O Netlify atualizará o site em instantes.`,
+        'success'
+      );
+    } catch (err) {
+      showStatus(`Erro ao publicar: ${err.message}`, 'error');
+    } finally {
+      publishGitHubBtn.disabled = false;
+      publishGitHubBtn.innerHTML = originalText;
+    }
+  }
+
+  function unlockPanel(passwordUsed) {
     sessionStorage.setItem(AUTH_KEY, '1');
-    loginSection.style.display = 'none';
-    dashboardSection.style.display = 'block';
-    logoutBtn.style.display = 'inline-flex';
-    loadInitialGallery();
-  } else {
+    if (passwordUsed) {
+      sessionStorage.setItem(PASS_KEY, passwordUsed);
+    }
+    if (loginScreen) loginScreen.style.display = 'none';
+    if (adminPanel) adminPanel.style.display = 'block';
+    clearStatus();
+    renderCategoryOptions();
+    renderCards();
+    updateAutoPath();
+    updatePreview();
+  }
+
+  function lockPanel() {
     sessionStorage.removeItem(AUTH_KEY);
-    loginSection.style.display = 'block';
-    dashboardSection.style.display = 'none';
-    logoutBtn.style.display = 'none';
+    sessionStorage.removeItem(PASS_KEY);
+    if (adminPanel) adminPanel.style.display = 'none';
+    if (loginScreen) loginScreen.style.display = 'flex';
+    if (adminPasswordInput) adminPasswordInput.value = '';
   }
-}
 
-loginForm.addEventListener('submit', (e) => {
-  e.preventDefault();
-  if (adminPassword.value === ADMIN_PASS) {
-    loginError.style.display = 'none';
-    setAuthenticated(true);
-  } else {
-    loginError.style.display = 'block';
-  }
-});
+  // Eventos de autenticação
+  loginForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const typedPass = (adminPasswordInput?.value || '').trim();
+    if (typedPass !== ADMIN_PASS) {
+      if (loginError) {
+        loginError.textContent = 'Palavra-passe incorreta.';
+        loginError.style.display = 'block';
+      }
+      return;
+    }
+    if (loginError) loginError.style.display = 'none';
+    await loadInitialState();
+    unlockPanel(typedPass);
+  });
 
-logoutBtn.addEventListener('click', () => {
-  adminPassword.value = '';
-  setAuthenticated(false);
-});
+  logoutBtn?.addEventListener('click', lockPanel);
 
-if (sessionStorage.getItem(AUTH_KEY) === '1') {
-  setAuthenticated(true);
-}
+  // Eventos do formulário de itens
+  itemTitleInput?.addEventListener('input', () => {
+    updateAutoPath();
+    updatePreview();
+  });
+
+  itemCategorySelect?.addEventListener('change', () => {
+    const selected = state.categories.find((c) => c.id === itemCategorySelect.value);
+    if (selected && itemServiceSelect) {
+      itemServiceSelect.value = selected.service;
+    }
+    updatePreview();
+  });
+
+  itemDescInput?.addEventListener('input', updatePreview);
+
+  itemImageFileInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      pendingImageBase64 = await fileToJpegBase64(file);
+      const baseSlug = slugify(itemTitleInput.value || file.name.replace(/\.[^.]+$/, ''));
+      itemImagePathInput.value = `assets/galeria/${baseSlug}.jpg`;
+      updatePreview();
+      showStatus('Imagem otimizada em .jpg pronta para publicação.', 'info');
+    } catch {
+      showStatus('Não foi possível processar a imagem selecionada.', 'error');
+    }
+  });
+
+  itemForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const title = itemTitleInput.value.trim();
+    if (!title) {
+      showStatus('Informe o título da obra.', 'error');
+      return;
+    }
+
+    const catId = itemCategorySelect.value;
+    const catObj = state.categories.find((c) => c.id === catId) || state.categories[0];
+    const slug = slugify(title);
+    const imagePath = (itemImagePathInput.value.trim() || `assets/galeria/${slug}.jpg`)
+      .replace(/\.[^/.]+$/, '.jpg');
+
+    const existingId = itemIdInput.value;
+
+    if (existingId) {
+      const idx = state.items.findIndex((i) => i.id === existingId);
+      if (idx !== -1) {
+        state.items[idx] = {
+          ...state.items[idx],
+          title,
+          category: catObj.id,
+          service: itemServiceSelect.value || catObj.service,
+          image: imagePath,
+          alt: title,
+          description: itemDescInput.value.trim(),
+          pendingFile: pendingImageBase64 || state.items[idx].pendingFile || null
+        };
+        showStatus('Item atualizado localmente. Clique em "Publicar Online" para enviar ao site.', 'info');
+      }
+    } else {
+      const uniqueId = `${slug}-${Date.now().toString().slice(-4)}`;
+      state.items.unshift({
+        id: uniqueId,
+        title,
+        category: catObj.id,
+        service: itemServiceSelect.value || catObj.service,
+        image: imagePath,
+        alt: title,
+        description: itemDescInput.value.trim(),
+        pendingFile: pendingImageBase64 || null
+      });
+      showStatus('Novo item adicionado localmente. Clique em "Publicar Online" para enviar ao site.', 'info');
+    }
+
+    saveLocalState();
+    renderCategoryOptions();
+    renderCards();
+    resetForm();
+  });
+
+  cancelEditBtn?.addEventListener('click', resetForm);
+
+  // Ações nos cartões (Editar / Excluir)
+  adminCardsGrid?.addEventListener('click', (e) => {
+    const editBtn = e.target.closest('[data-edit]');
+    if (editBtn) {
+      const id = editBtn.getAttribute('data-edit');
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+
+      itemIdInput.value = item.id;
+      itemTitleInput.value = item.title;
+      itemCategorySelect.value = item.category;
+      itemServiceSelect.value = item.service;
+      itemImagePathInput.value = item.image;
+      itemDescInput.value = item.description;
+      pendingImageBase64 = item.pendingFile || null;
+
+      formTitle.textContent = 'Editar Item';
+      cancelEditBtn.style.display = 'inline-flex';
+      updatePreview();
+      itemForm.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+
+    const delBtn = e.target.closest('[data-delete]');
+    if (delBtn) {
+      const id = delBtn.getAttribute('data-delete');
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+
+      if (confirm(`Excluir "${item.title}" da galeria?`)) {
+        state.items = state.items.filter((i) => i.id !== id);
+        saveLocalState();
+        renderCategoryOptions();
+        renderCards();
+        showStatus('Item removido localmente. Clique em "Publicar Online" para salvar no site.', 'info');
+      }
+    }
+  });
+
+  // Gestão de categorias
+  categoryForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const label = newCatLabelInput.value.trim();
+    const badge = newCatBadgeInput.value.trim() || label;
+    const service = newCatServiceSelect.value === 'Piercing' ? 'Piercing' : 'Tatuagem';
+
+    if (!label) return;
+
+    const id = slugify(label);
+    if (state.categories.some((c) => c.id === id)) {
+      showStatus('Essa categoria já existe.', 'error');
+      return;
+    }
+
+    state.categories.push({ id, label, badge, service });
+    saveLocalState();
+    renderCategoryOptions();
+    renderCards();
+    categoryForm.reset();
+    showStatus(`Categoria "${label}" criada.`, 'success');
+  });
+
+  categoryListEl?.addEventListener('click', (e) => {
+    const removeBtn = e.target.closest('[data-remove-cat]');
+    if (!removeBtn) return;
+    const catId = removeBtn.getAttribute('data-remove-cat');
+    const inUse = state.items.some((i) => i.category === catId);
+    if (inUse || state.categories.length <= 1) return;
+
+    state.categories = state.categories.filter((c) => c.id !== catId);
+    saveLocalState();
+    renderCategoryOptions();
+    renderCards();
+    showStatus('Categoria removida.', 'info');
+  });
+
+  // Filtros e pesquisa
+  adminFilterSelect?.addEventListener('change', renderCards);
+  adminSearchInput?.addEventListener('input', renderCards);
+
+  // Exportar / Importar JSON / Reset / Publicar
+  exportJsonBtn?.addEventListener('click', () => {
+    const exportData = {
+      updatedAt: new Date().toISOString(),
+      categories: state.categories,
+      items: state.items.map(({ pendingFile, ...rest }) => rest)
+    };
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'galeria.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  importJsonInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      state = normalizeState(JSON.parse(text));
+      saveLocalState();
+      renderCategoryOptions();
+      renderCards();
+      showStatus('JSON importado com sucesso.', 'success');
+    } catch {
+      showStatus('Ficheiro JSON inválido.', 'error');
+    } finally {
+      importJsonInput.value = '';
+    }
+  });
+
+  resetDefaultBtn?.addEventListener('click', () => {
+    if (!confirm('Restaurar categorias e itens iniciais padrão?')) return;
+    localStorage.removeItem(DATA_KEY);
+    state = normalizeState({ categories: DEFAULT_CATEGORIES, items: DEFAULT_ITEMS });
+    renderCategoryOptions();
+    renderCards();
+    showStatus('Dados restaurados para o padrão inicial.', 'info');
+  });
+
+  publishGitHubBtn?.addEventListener('click', publishToServer);
+
+  // Inicialização
+  (async () => {
+    if (sessionStorage.getItem(AUTH_KEY) === '1') {
+      await loadInitialState();
+      unlockPanel(sessionStorage.getItem(PASS_KEY) || ADMIN_PASS);
+    }
+  })();
+})();
