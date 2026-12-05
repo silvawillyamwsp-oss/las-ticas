@@ -1,232 +1,354 @@
 (() => {
-  // Configurações do Estúdio (troque pelo WhatsApp oficial com DDI + DDD)
-  const STUDIO_WHATSAPP = '551146474632';
+  'use strict';
 
-  // Ano atual no rodapé
-  const yearEl = document.getElementById('year');
-  if (yearEl) {
-    yearEl.textContent = String(new Date().getFullYear());
-  }
+  const WHATSAPP_NUMBER = '551146474532';
+  const DATA_URL = 'data/galeria.json';
+
+  const DEFAULT_CATEGORIES = [
+    { id: 'fineline', label: 'Fine Line & Floral', badge: 'Fine Line', service: 'Tatuagem' },
+    { id: 'blackwork', label: 'Blackwork & Sombras', badge: 'Blackwork', service: 'Tatuagem' },
+    { id: 'piercing', label: 'Piercing', badge: 'Piercing', service: 'Piercing' }
+  ];
+
+  const DEFAULT_ITEMS = [
+    {
+      id: 'floral-folhagens',
+      title: 'Floral & Folhagens',
+      category: 'fineline',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-floral.jpg',
+      alt: 'Tatuagem floral no braço',
+      description: 'Composição orgânica com traços delicados.'
+    },
+    {
+      id: 'daith-coracao-helix',
+      title: 'Daith Coração & Helix',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-daith.jpg',
+      alt: 'Piercing daith coração e helix',
+      description: 'Perfuração auricular com joia em formato de coração e argola.'
+    },
+    {
+      id: 'ilustracao-sombras',
+      title: 'Ilustração & Sombras',
+      category: 'blackwork',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-mulan.jpg',
+      alt: 'Tatuagem estilo ilustração sombreada',
+      description: 'Traço marcante com sombreado expressivo.'
+    },
+    {
+      id: 'septo-medusa',
+      title: 'Septo & Medusa',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-septo.jpg',
+      alt: 'Piercing no septo e medusa',
+      description: 'Combinação facial com joias delicadas.'
+    },
+    {
+      id: 'mandala-simetrica',
+      title: 'Mandala Simétrica',
+      category: 'blackwork',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-mandala.jpg',
+      alt: 'Tatuagem de mandala no braço',
+      description: 'Detalhes geométricos e preenchimento em preto.'
+    },
+    {
+      id: 'serpente-flores',
+      title: 'Serpente & Flores',
+      category: 'fineline',
+      service: 'Tatuagem',
+      image: 'assets/galeria/tattoo-serpente.jpg',
+      alt: 'Tatuagem de serpente com flores',
+      description: 'Movimento, traço fino e contraste equilibrado.'
+    },
+    {
+      id: 'piercing-umbigo',
+      title: 'Piercing no Umbigo',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-umbigo.jpg',
+      alt: 'Piercing no umbigo',
+      description: 'Joia delicada com ponto de brilho.'
+    },
+    {
+      id: 'composicao-auricular',
+      title: 'Composição Auricular',
+      category: 'piercing',
+      service: 'Piercing',
+      image: 'assets/galeria/piercing-orelha.jpg',
+      alt: 'Composição de piercings na orelha',
+      description: 'Argolas e pontos de luz para o dia a dia.'
+    }
+  ];
 
   // Menu mobile
   const menuToggle = document.getElementById('menuToggle');
   const navLinks = document.getElementById('navLinks');
 
-  if (menuToggle && navLinks) {
-    menuToggle.addEventListener('click', () => {
-      const isOpen = navLinks.classList.toggle('active');
-      menuToggle.setAttribute('aria-expanded', String(isOpen));
-    });
+  menuToggle?.addEventListener('click', () => {
+    const isOpen = navLinks?.classList.toggle('active');
+    menuToggle.setAttribute('aria-expanded', String(Boolean(isOpen)));
+  });
 
-    navLinks.querySelectorAll('a').forEach(link => {
-      link.addEventListener('click', () => {
-        navLinks.classList.remove('active');
-        menuToggle.setAttribute('aria-expanded', 'false');
-      });
-    });
-  }
-
-  // Acordeão de Cuidados Essenciais (em tópicos)
-  const accordionHeaders = document.querySelectorAll('.accordion-header');
-
-  accordionHeaders.forEach(header => {
-    header.addEventListener('click', () => {
-      const item = header.closest('.accordion-item');
-      const body = header.nextElementSibling;
-      const icon = header.querySelector('.toggle-icon');
-      const isExpanded = header.getAttribute('aria-expanded') === 'true';
-
-      accordionHeaders.forEach(otherHeader => {
-        if (otherHeader !== header) {
-          otherHeader.setAttribute('aria-expanded', 'false');
-          otherHeader.closest('.accordion-item')?.classList.remove('active');
-          if (otherHeader.nextElementSibling) {
-            otherHeader.nextElementSibling.style.maxHeight = null;
-          }
-          otherHeader.querySelector('.toggle-icon')?.classList.replace('fa-minus', 'fa-plus');
-        }
-      });
-
-      header.setAttribute('aria-expanded', String(!isExpanded));
-      if (!isExpanded) {
-        item?.classList.add('active');
-        body.style.maxHeight = `${body.scrollHeight}px`;
-        icon?.classList.replace('fa-plus', 'fa-minus');
-      } else {
-        item?.classList.remove('active');
-        body.style.maxHeight = null;
-        icon?.classList.replace('fa-minus', 'fa-plus');
-      }
+  navLinks?.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => {
+      navLinks.classList.remove('active');
+      menuToggle?.setAttribute('aria-expanded', 'false');
     });
   });
 
-  // Pré-selecionar serviço nos cards de especialidades
-  const serviceSelect = document.getElementById('servico');
-  document.querySelectorAll('[data-preset-service]').forEach(link => {
+  // Ano no rodapé
+  const yearEl = document.getElementById('year');
+  if (yearEl) {
+    yearEl.textContent = String(new Date().getFullYear());
+  }
+
+  // Acordeão de cuidados
+  document.querySelectorAll('.accordion-header').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const item = btn.closest('.accordion-item');
+      const expanded = btn.getAttribute('aria-expanded') === 'true';
+      btn.setAttribute('aria-expanded', String(!expanded));
+      item?.classList.toggle('active', !expanded);
+    });
+  });
+
+  // Pré-seleção de serviço nos cartões de especialidades
+  const servicoSelect = document.getElementById('servico');
+  const detalhesTextarea = document.getElementById('detalhes');
+
+  document.querySelectorAll('[data-preset-service]').forEach((link) => {
     link.addEventListener('click', () => {
       const preset = link.getAttribute('data-preset-service');
-      if (serviceSelect && preset) {
-        serviceSelect.value = preset;
+      if (servicoSelect && preset) {
+        const hasOption = Array.from(servicoSelect.options).some((opt) => opt.value === preset);
+        if (hasOption) {
+          servicoSelect.value = preset;
+        }
       }
     });
   });
 
-  // Formulário de Orçamento -> WhatsApp
+  // Envio do formulário para o WhatsApp
   const whatsappForm = document.getElementById('whatsappForm');
-  const whatsappFloat = document.getElementById('whatsappFloat');
+  whatsappForm?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const nome = (document.getElementById('nome')?.value || '').trim();
+    const servico = (servicoSelect?.value || 'Tatuagem').trim();
+    const detalhes = (detalhesTextarea?.value || '').trim();
 
-  if (whatsappFloat) {
-    whatsappFloat.href = `https://wa.me/${STUDIO_WHATSAPP}`;
-  }
+    const lines = [
+      'Olá! Vim pelo site da *LAS TICAS Tattoo & Piercing*.',
+      nome ? `*Nome:* ${nome}` : '',
+      `*Serviço:* ${servico}`,
+      detalhes ? `*Detalhes:* ${detalhes}` : ''
+    ].filter(Boolean);
 
-  if (whatsappForm) {
-    whatsappForm.addEventListener('submit', e => {
-      e.preventDefault();
-      const nome = document.getElementById('nome')?.value.trim() || '';
-      const servico = document.getElementById('servico')?.value || '';
-      const detalhes = document.getElementById('detalhes')?.value.trim() || '';
+    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  });
 
-      const texto = `Olá, LAS TICAS! Meu nome é *${nome}*.\nGostaria de um orçamento para: *${servico}*.\n\n*Detalhes:* ${detalhes}`;
-      const url = `https://wa.me/${STUDIO_WHATSAPP}?text=${encodeURIComponent(texto)}`;
-      window.open(url, '_blank', 'noopener,noreferrer');
-    });
-  }
-
-  // Galeria dinâmica via data/galeria.json (com fallback local) + Lightbox
-  const LOCAL_DRAFT_KEY = 'lasticas_gallery_draft_v1';
+  // Galeria dinâmica + Filtros + Lightbox
+  const filterButtonsContainer = document.getElementById('filterButtons');
   const galleryGrid = document.getElementById('galleryGrid');
-  const filterBtns = document.querySelectorAll('.filter-btn');
 
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightboxImg');
   const lightboxTitle = document.getElementById('lightboxTitle');
   const lightboxDesc = document.getElementById('lightboxDesc');
-  const lightboxQuoteBtn = document.getElementById('lightboxQuoteBtn');
   const lightboxClose = document.getElementById('lightboxClose');
   const lightboxPrev = document.getElementById('lightboxPrev');
   const lightboxNext = document.getElementById('lightboxNext');
+  const lightboxQuoteBtn = document.getElementById('lightboxQuoteBtn');
 
-  let currentIndex = 0;
+  let galleryState = {
+    categories: [...DEFAULT_CATEGORIES],
+    items: [...DEFAULT_ITEMS]
+  };
+  let activeFilter = 'all';
+  let visibleItems = [...DEFAULT_ITEMS];
+  let currentLightboxIndex = 0;
 
-  function renderGalleryItems(items) {
-    if (!galleryGrid || !Array.isArray(items) || !items.length) return;
-
-    galleryGrid.innerHTML = items.map(item => `
-      <article class="gallery-card" data-category="${item.category}" data-service="${item.service || 'Tatuagem'}" data-title="${item.title}" data-desc="${item.desc}">
-        <img src="${item.image}" alt="${item.alt || item.title}" loading="lazy" />
-        <div class="gallery-hover">
-          <span class="badge-cat">${item.badge || ''}</span>
-          <h4>${item.title}</h4>
-          <i class="fas fa-expand-alt"></i>
-        </div>
-      </article>
-    `).join('');
+  function escapeHtml(value) {
+    return String(value || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
-  async function loadGallery() {
-    try {
-      const localDraft = localStorage.getItem(LOCAL_DRAFT_KEY);
-      if (localDraft) {
-        const draftItems = JSON.parse(localDraft);
-        if (Array.isArray(draftItems) && draftItems.length) {
-          renderGalleryItems(draftItems);
-        }
-      }
+  function normalizeGalleryData(raw) {
+    const categories =
+      Array.isArray(raw?.categories) && raw.categories.length
+        ? raw.categories.map((c) => ({
+            id: String(c.id || '').trim(),
+            label: String(c.label || c.id || 'Categoria').trim(),
+            badge: String(c.badge || c.label || 'Categoria').trim(),
+            service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
+          }))
+        : [...DEFAULT_CATEGORIES];
 
-      const res = await fetch(`data/galeria.json?t=${Date.now()}`, { cache: 'no-store' });
-      if (res.ok) {
-        const remoteItems = await res.json();
-        if (Array.isArray(remoteItems) && remoteItems.length) {
-          renderGalleryItems(remoteItems);
-        }
-      }
-    } catch {
-      // Mantém os cards padrão do HTML se abrir via file://
+    const items = Array.isArray(raw?.items)
+      ? raw.items.map((item, idx) => ({
+          id: String(item.id || `item-${idx}`),
+          title: String(item.title || 'Sem título').trim(),
+          category: String(item.category || '').trim(),
+          service: item.service === 'Piercing' ? 'Piercing' : 'Tatuagem',
+          image: String(item.image || '').trim(),
+          alt: String(item.alt || item.title || 'Foto da galeria LAS TICAS').trim(),
+          description: String(item.description || '').trim()
+        }))
+      : [...DEFAULT_ITEMS];
+
+    return { categories, items };
+  }
+
+  function renderFilters() {
+    if (!filterButtonsContainer) return;
+
+    const buttonsHtml = [
+      `<button class="filter-btn ${activeFilter === 'all' ? 'active' : ''}" type="button" data-filter="all">Todos</button>`,
+      ...galleryState.categories.map(
+        (cat) =>
+          `<button class="filter-btn ${activeFilter === cat.id ? 'active' : ''}" type="button" data-filter="${escapeHtml(cat.id)}">${escapeHtml(cat.label)}</button>`
+      )
+    ].join('');
+
+    filterButtonsContainer.innerHTML = buttonsHtml;
+  }
+
+  function renderGallery() {
+    if (!galleryGrid) return;
+
+    visibleItems =
+      activeFilter === 'all'
+        ? [...galleryState.items]
+        : galleryState.items.filter((item) => item.category === activeFilter);
+
+    if (!visibleItems.length) {
+      galleryGrid.innerHTML =
+        '<p class="gallery-empty">Nenhuma obra cadastrada nesta categoria no momento.</p>';
+      return;
     }
+
+    const categoryMap = new Map(galleryState.categories.map((c) => [c.id, c]));
+
+    galleryGrid.innerHTML = visibleItems
+      .map((item, index) => {
+        const catObj = categoryMap.get(item.category);
+        const badge = catObj?.badge || item.category || 'Galeria';
+        const cacheBustedSrc = item.image
+          ? `${item.image}${item.image.includes('?') ? '&' : '?'}v=${encodeURIComponent(item.id || index)}`
+          : 'assets/logo-lasticas.jpg';
+
+        return `
+          <article class="gallery-card" data-index="${index}" data-category="${escapeHtml(item.category)}" data-service="${escapeHtml(item.service)}" data-title="${escapeHtml(item.title)}" data-desc="${escapeHtml(item.description)}">
+            <img src="${escapeHtml(cacheBustedSrc)}" alt="${escapeHtml(item.alt)}" loading="lazy" onerror="this.onerror=null;this.src='assets/logo-lasticas.jpg';" />
+            <div class="gallery-hover">
+              <span class="badge-cat">${escapeHtml(badge)}</span>
+              <h4>${escapeHtml(item.title)}</h4>
+              <i class="fas fa-expand-alt"></i>
+            </div>
+          </article>
+        `;
+      })
+      .join('');
   }
-
-  loadGallery();
-
-  function getAllCards() {
-    return Array.from(document.querySelectorAll('.gallery-card'));
-  }
-
-  function getVisibleCards() {
-    return getAllCards().filter(card => !card.classList.contains('hide'));
-  }
-
-  filterBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      filterBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-
-      const filter = btn.getAttribute('data-filter');
-      getAllCards().forEach(card => {
-        const match = filter === 'all' || card.getAttribute('data-category') === filter;
-        card.classList.toggle('hide', !match);
-      });
-    });
-  });
 
   function openLightbox(index) {
-    const visible = getVisibleCards();
-    if (!visible.length) return;
+    if (!lightbox || !visibleItems.length) return;
+    currentLightboxIndex = (index + visibleItems.length) % visibleItems.length;
+    const item = visibleItems[currentLightboxIndex];
 
-    currentIndex = (index + visible.length) % visible.length;
-    const card = visible[currentIndex];
-    const img = card.querySelector('img');
-    const title = card.getAttribute('data-title') || '';
-    const desc = card.getAttribute('data-desc') || '';
-    const presetService = card.getAttribute('data-service');
+    if (lightboxImg) {
+      lightboxImg.src = item.image || 'assets/logo-lasticas.jpg';
+      lightboxImg.alt = item.alt || item.title;
+    }
+    if (lightboxTitle) lightboxTitle.textContent = item.title;
+    if (lightboxDesc) lightboxDesc.textContent = item.description;
 
-    lightboxImg.src = img.currentSrc || img.src;
-    lightboxImg.alt = img.alt;
-    lightboxTitle.textContent = title;
-    lightboxDesc.textContent = desc;
-
-    lightboxQuoteBtn.onclick = () => {
-      closeLightbox();
-      if (serviceSelect && presetService) {
-        serviceSelect.value = presetService;
-      }
-      const detalhes = document.getElementById('detalhes');
-      if (detalhes) {
-        detalhes.value = `Vi a referência "${title}" na galeria do site e quero algo nesse estilo.`;
-      }
-    };
-
-    lightbox.classList.add('open');
+    lightbox.classList.add('active');
     lightbox.setAttribute('aria-hidden', 'false');
-    document.body.style.overflow = 'hidden';
   }
 
   function closeLightbox() {
-    lightbox.classList.remove('open');
+    if (!lightbox) return;
+    lightbox.classList.remove('active');
     lightbox.setAttribute('aria-hidden', 'true');
-    document.body.style.overflow = '';
   }
 
-  if (galleryGrid) {
-    galleryGrid.addEventListener('click', e => {
-      const card = e.target.closest('.gallery-card');
-      if (!card) return;
-      const visible = getVisibleCards();
-      openLightbox(visible.indexOf(card));
-    });
-  }
+  filterButtonsContainer?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.filter-btn');
+    if (!btn) return;
+    activeFilter = btn.getAttribute('data-filter') || 'all';
+    renderFilters();
+    renderGallery();
+  });
+
+  galleryGrid?.addEventListener('click', (e) => {
+    const card = e.target.closest('.gallery-card');
+    if (!card) return;
+    const idx = Number(card.getAttribute('data-index'));
+    openLightbox(Number.isNaN(idx) ? 0 : idx);
+  });
 
   lightboxClose?.addEventListener('click', closeLightbox);
-  lightboxPrev?.addEventListener('click', () => openLightbox(currentIndex - 1));
-  lightboxNext?.addEventListener('click', () => openLightbox(currentIndex + 1));
+  lightboxPrev?.addEventListener('click', () => openLightbox(currentLightboxIndex - 1));
+  lightboxNext?.addEventListener('click', () => openLightbox(currentLightboxIndex + 1));
 
-  lightbox?.addEventListener('click', e => {
-    if (e.target === lightbox) closeLightbox();
+  lightbox?.addEventListener('click', (e) => {
+    if (e.target === lightbox) {
+      closeLightbox();
+    }
   });
 
-  document.addEventListener('keydown', e => {
-    if (!lightbox || !lightbox.classList.contains('open')) return;
+  document.addEventListener('keydown', (e) => {
+    if (!lightbox?.classList.contains('active')) return;
     if (e.key === 'Escape') closeLightbox();
-    if (e.key === 'ArrowLeft') openLightbox(currentIndex - 1);
-    if (e.key === 'ArrowRight') openLightbox(currentIndex + 1);
+    if (e.key === 'ArrowLeft') openLightbox(currentLightboxIndex - 1);
+    if (e.key === 'ArrowRight') openLightbox(currentLightboxIndex + 1);
   });
+
+  lightboxQuoteBtn?.addEventListener('click', () => {
+    const item = visibleItems[currentLightboxIndex];
+    if (!item) return;
+
+    if (servicoSelect) {
+      const targetService = item.service === 'Piercing' ? 'Piercing' : 'Tatuagem';
+      const exists = Array.from(servicoSelect.options).some((opt) => opt.value === targetService);
+      if (exists) servicoSelect.value = targetService;
+    }
+
+    if (detalhesTextarea) {
+      const refText = `Referência da galeria: ${item.title}${item.description ? ` (${item.description})` : ''}`;
+      if (!detalhesTextarea.value.includes(item.title)) {
+        detalhesTextarea.value = detalhesTextarea.value
+          ? `${detalhesTextarea.value}\n${refText}`
+          : refText;
+      }
+    }
+
+    closeLightbox();
+  });
+
+  async function loadPublicGallery() {
+    try {
+      const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        galleryState = normalizeGalleryData(json);
+      }
+    } catch {
+      // Mantém dados padrão se offline ou em caso de erro de rede
+    }
+
+    renderFilters();
+    renderGallery();
+  }
+
+  loadPublicGallery();
 })();
