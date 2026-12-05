@@ -162,6 +162,41 @@
     );
   }
 
+  function showToast(message, type = 'success') {
+    let toast = document.getElementById('adminToastNotice');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'adminToastNotice';
+      Object.assign(toast.style, {
+        position: 'fixed',
+        bottom: '24px',
+        right: '24px',
+        zIndex: '9999',
+        padding: '14px 20px',
+        borderRadius: '10px',
+        fontWeight: '700',
+        fontSize: '0.95rem',
+        letterSpacing: '0.03em',
+        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.45)',
+        transition: 'opacity 0.25s ease, transform 0.25s ease',
+        maxWidth: '90vw'
+      });
+      document.body.appendChild(toast);
+    }
+
+    toast.textContent = message;
+    toast.style.background = type === 'error' ? '#b91c1c' : '#15803d';
+    toast.style.color = '#ffffff';
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateY(0)';
+
+    clearTimeout(toast._hideTimer);
+    toast._hideTimer = setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transform = 'translateY(10px)';
+    }, 5000);
+  }
+
   function showStatus(message, type = 'info') {
     if (!statusBanner) return;
     statusBanner.textContent = message;
@@ -234,7 +269,7 @@
     }
 
     try {
-      const res = await fetch('data/galeria.json', { cache: 'no-store' });
+      const res = await fetch(`data/galeria.json?t=${Date.now()}`, { cache: 'no-store' });
       if (res.ok) {
         const json = await res.json();
         state = normalizeState(json);
@@ -487,12 +522,11 @@
       saveLocalState();
       renderCards();
 
-      showStatus(
-        `Publicado com sucesso! ${data.published || filesToUpload.length} arquivo(s) enviados ao GitHub. O Netlify atualizará o site em instantes.`,
-        'success'
-      );
+      showStatus('NOVA IMAGEM ADICIONADA', 'success');
+      showToast('NOVA IMAGEM ADICIONADA', 'success');
     } catch (err) {
       showStatus(`Erro ao publicar: ${err.message}`, 'error');
+      showToast(`Erro ao publicar: ${err.message}`, 'error');
     } finally {
       if (publishGitHubBtn) {
         publishGitHubBtn.disabled = false;
@@ -526,21 +560,11 @@
     updatePreview();
   }
 
-  function lockPanel() {
+  function exitToHomePage(e) {
+    if (e) e.preventDefault();
     sessionStorage.removeItem(AUTH_KEY);
     sessionStorage.removeItem(PASS_KEY);
-
-    if (dashboardSection) {
-      dashboardSection.style.setProperty('display', 'none', 'important');
-      dashboardSection.classList.add('hidden');
-    }
-
-    if (loginSection) {
-      loginSection.style.setProperty('display', 'flex', 'important');
-      loginSection.classList.remove('hidden');
-    }
-
-    if (adminPasswordInput) adminPasswordInput.value = '';
+    window.location.href = 'index.html';
   }
 
   // Eventos de autenticação
@@ -561,7 +585,7 @@
     unlockPanel(typedPass);
   });
 
-  logoutBtn?.addEventListener('click', lockPanel);
+  logoutBtn?.addEventListener('click', exitToHomePage);
 
   // Eventos do formulário de itens
   itemTitleInput?.addEventListener('input', () => {
@@ -586,7 +610,8 @@
     try {
       pendingImageBase64 = await fileToJpegBase64(file);
       const baseSlug = slugify(itemTitleInput?.value || file.name.replace(/\.[^.]+$/, ''));
-      generatedImagePath = `assets/galeria/${baseSlug}.jpg`;
+      const uniqueSuffix = Date.now().toString().slice(-4);
+      generatedImagePath = `assets/galeria/${baseSlug}-${uniqueSuffix}.jpg`;
       if (itemImagePathInput) {
         itemImagePathInput.value = generatedImagePath;
       }
