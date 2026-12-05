@@ -1,82 +1,112 @@
-[
-  {
-    "id": "1796432927014",
-    "title": "Teste",
-    "category": "fineline",
-    "badge": "Fine Line",
-    "service": "Tatuagem",
-    "image": "assets/galeria/teste-1796432927394.jpg",
-    "alt": "Teste",
-    "desc": "Braço"
-  },
-  {
-    "id": "1796431501822",
-    "title": "Flores",
-    "category": "fineline",
-    "badge": "Fine Line",
-    "service": "Tatuagem",
-    "image": "assets/galeria/flores-1796431502110.jpg",
-    "alt": "Flores",
-    "desc": "Traço fino"
-  },
-  {
-    "id": "2",
-    "title": "Daith Coração & Helix",
-    "category": "piercing",
-    "badge": "Piercing",
-    "service": "Piercing",
-    "image": "assets/galeria/piercing-daith.jpg",
-    "alt": "Piercing daith coração e helix",
-    "desc": "Perfuração auricular com joia em formato de coração e argola."
-  },
-  {
-    "id": "3",
-    "title": "Ilustração & Sombras",
-    "category": "blackwork",
-    "badge": "Blackwork",
-    "service": "Tatuagem",
-    "image": "assets/galeria/tattoo-mulan.jpg",
-    "alt": "Tatuagem estilo ilustração sombreada",
-    "desc": "Traço marcante com sombreado expressivo."
-  },
-  {
-    "id": "4",
-    "title": "Septo & Medusa",
-    "category": "piercing",
-    "badge": "Piercing",
-    "service": "Piercing",
-    "image": "assets/galeria/piercing-septo.jpg",
-    "alt": "Piercing no septo e medusa",
-    "desc": "Combinação facial com joias delicadas."
-  },
-  {
-    "id": "5",
-    "title": "Mandala Simétrica",
-    "category": "blackwork",
-    "badge": "Blackwork",
-    "service": "Tatuagem",
-    "image": "assets/galeria/tattoo-mandala.jpg",
-    "alt": "Tatuagem de mandala no braço",
-    "desc": "Detalhes geométricos e preenchimento em preto."
-  },
-  {
-    "id": "7",
-    "title": "Piercing no Umbigo",
-    "category": "piercing",
-    "badge": "Piercing",
-    "service": "Piercing",
-    "image": "assets/galeria/piercing-umbigo.jpg",
-    "alt": "Piercing no umbigo",
-    "desc": "Joia delicada com ponto de brilho."
-  },
-  {
-    "id": "8",
-    "title": "Composição Auricular",
-    "category": "piercing",
-    "badge": "Piercing",
-    "service": "Piercing",
-    "image": "assets/galeria/piercing-orelha.jpg",
-    "alt": "Composição de piercings na orelha",
-    "desc": "Argolas e pontos de luz para o dia a dia."
-  }
-]
+{
+  "updatedAt": "2026-12-05T11:29:54.274Z",
+  "categories": [
+    {
+      "id": "fineline",
+      "label": "Fine Line & Floral",
+      "badge": "Fine Line",
+      "service": "Tatuagem"
+    },
+    {
+      "id": "blackwork",
+      "label": "Blackwork & Sombras",
+      "badge": "Blackwork",
+      "service": "Tatuagem"
+    },
+    {
+      "id": "piercing",
+      "label": "Piercing",
+      "badge": "Piercing",
+      "service": "Piercing"
+    },
+    {
+      "id": "teste",
+      "label": "Teste",
+      "badge": "Teste",
+      "service": "Tatuagem"
+    }
+  ],
+  "items": [
+    {
+      "id": "teste-3-2534",
+      "title": "Teste 3",
+      "category": "teste",
+      "service": "Tatuagem",
+      "image": "assets/galeria/teste-3.jpg",
+      "alt": "Teste 3",
+      "description": "Testando"
+    },
+    {
+      "id": "floral-folhagens",
+      "title": "Floral & Folhagens",
+      "category": "fineline",
+      "service": "Tatuagem",
+      "image": "assets/galeria/tattoo-floral.jpg",
+      "alt": "Tatuagem floral no braço",
+      "description": "Composição orgânica com traços delicados."
+    },
+    {
+      "id": "daith-coracao-helix",
+      "title": "Daith Coração & Helix",
+      "category": "piercing",
+      "service": "Piercing",
+      "image": "assets/galeria/piercing-daith.jpg",
+      "alt": "Piercing daith coração e helix",
+      "description": "Perfuração auricular com joia em formato de coração e argola."
+    },
+    {
+      "id": "ilustracao-sombras",
+      "title": "Ilustração & Sombras",
+      "category": "blackwork",
+      "service": "Tatuagem",
+      "image": "assets/galeria/tattoo-mulan.jpg",
+      "alt": "Tatuagem estilo ilustração sombreada",
+      "description": "Traço marcante com sombreado expressivo."
+    },
+    {
+      "id": "septo-medusa",
+      "title": "Septo & Medusa",
+      "category": "piercing",
+      "service": "Piercing",
+      "image": "assets/galeria/piercing-septo.jpg",
+      "alt": "Piercing no septo e medusa",
+      "description": "Combinação facial com joias delicadas."
+    },
+    {
+      "id": "mandala-simetrica",
+      "title": "Mandala Simétrica",
+      "category": "blackwork",
+      "service": "Tatuagem",
+      "image": "assets/galeria/tattoo-mandala.jpg",
+      "alt": "Tatuagem de mandala no braço",
+      "description": "Detalhes geométricos e preenchimento em preto."
+    },
+    {
+      "id": "serpente-flores",
+      "title": "Serpente & Flores",
+      "category": "fineline",
+      "service": "Tatuagem",
+      "image": "assets/galeria/tattoo-serpente.jpg",
+      "alt": "Tatuagem de serpente com flores",
+      "description": "Movimento, traço fino e contraste equilibrado."
+    },
+    {
+      "id": "piercing-umbigo",
+      "title": "Piercing no Umbigo",
+      "category": "piercing",
+      "service": "Piercing",
+      "image": "assets/galeria/piercing-umbigo.jpg",
+      "alt": "Piercing no umbigo",
+      "description": "Joia delicada com ponto de brilho."
+    },
+    {
+      "id": "composicao-auricular",
+      "title": "Composição Auricular",
+      "category": "piercing",
+      "service": "Piercing",
+      "image": "assets/galeria/piercing-orelha.jpg",
+      "alt": "Composição de piercings na orelha",
+      "description": "Argolas e pontos de luz para o dia a dia."
+    }
+  ]
+}
