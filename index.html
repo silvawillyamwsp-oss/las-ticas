@@ -66,6 +66,126 @@
         font-size: 1.4rem;
       }
     }
+
+    /* Carrossel estático no Lightbox com botões laterais */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.92);
+      z-index: 1200;
+      padding: 24px 72px;
+    }
+
+    .lightbox.active {
+      display: flex;
+    }
+
+    .lightbox-content {
+      position: relative;
+      max-width: 900px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .lightbox-content img {
+      max-height: 72vh;
+      max-width: 100%;
+      width: auto;
+      object-fit: contain;
+      border-radius: 8px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6);
+    }
+
+    .lightbox-caption {
+      text-align: center;
+      color: #ffffff;
+      max-width: 680px;
+    }
+
+    .lightbox-counter {
+      display: inline-block;
+      font-size: 0.85rem;
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+      margin-bottom: 6px;
+    }
+
+    .lightbox-nav-btn {
+      position: fixed;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: rgba(20, 20, 20, 0.85);
+      color: #ffffff;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1210;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .lightbox-nav-btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: translateY(-50%) scale(1.05);
+    }
+
+    .lightbox-prev {
+      left: 20px;
+    }
+
+    .lightbox-next {
+      right: 20px;
+    }
+
+    .lightbox-close {
+      position: fixed;
+      top: 18px;
+      right: 22px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(20, 20, 20, 0.85);
+      color: #ffffff;
+      font-size: 1.6rem;
+      line-height: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 1210;
+    }
+
+    @media (max-width: 768px) {
+      .lightbox {
+        padding: 20px 56px;
+      }
+
+      .lightbox-nav-btn {
+        width: 42px;
+        height: 42px;
+        font-size: 1rem;
+      }
+
+      .lightbox-prev {
+        left: 10px;
+      }
+
+      .lightbox-next {
+        right: 10px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -403,21 +523,26 @@
     <i class="fab fa-whatsapp"></i>
   </a>
 
-  <!-- LIGHTBOX -->
-  <div class="lightbox" id="lightbox" aria-hidden="true">
-    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Fechar galeria">&times;</button>
-    <button class="lightbox-prev" id="lightboxPrev" type="button" aria-label="Imagem anterior"><i class="fas fa-chevron-left"></i></button>
+  <!-- LIGHTBOX / CARROSSEL ESTÁTICO -->
+  <div class="lightbox" id="lightbox" aria-hidden="true" role="dialog" aria-modal="true" aria-label="Visualizador de imagem da galeria">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Fechar carrossel">&times;</button>
+    <button class="lightbox-nav-btn lightbox-prev" id="lightboxPrev" type="button" aria-label="Imagem anterior">
+      <i class="fas fa-chevron-left"></i>
+    </button>
 
     <div class="lightbox-content">
       <img src="" alt="" id="lightboxImg" />
       <div class="lightbox-caption">
+        <span class="lightbox-counter" id="lightboxCounter"></span>
         <h3 id="lightboxTitle"></h3>
         <p id="lightboxDesc"></p>
         <a href="#agendar" class="btn btn-primary btn-sm" id="lightboxQuoteBtn">Usar como referência</a>
       </div>
     </div>
 
-    <button class="lightbox-next" id="lightboxNext" type="button" aria-label="Próxima imagem"><i class="fas fa-chevron-right"></i></button>
+    <button class="lightbox-nav-btn lightbox-next" id="lightboxNext" type="button" aria-label="Próxima imagem">
+      <i class="fas fa-chevron-right"></i>
+    </button>
   </div>
 
   <script src="js/script.js"></script>

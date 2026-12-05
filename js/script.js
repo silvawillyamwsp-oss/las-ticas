@@ -152,12 +152,13 @@
     window.open(url, '_blank', 'noopener,noreferrer');
   });
 
-  // Galeria dinâmica + Filtros + Lightbox
+  // Galeria dinâmica + Filtros + Carrossel estático no Lightbox
   const filterButtonsContainer = document.getElementById('filterButtons');
   const galleryGrid = document.getElementById('galleryGrid');
 
   const lightbox = document.getElementById('lightbox');
   const lightboxImg = document.getElementById('lightboxImg');
+  const lightboxCounter = document.getElementById('lightboxCounter');
   const lightboxTitle = document.getElementById('lightboxTitle');
   const lightboxDesc = document.getElementById('lightboxDesc');
   const lightboxClose = document.getElementById('lightboxClose');
@@ -268,8 +269,15 @@
       lightboxImg.src = item.image || 'assets/logo-lasticas.jpg';
       lightboxImg.alt = item.alt || item.title;
     }
+    if (lightboxCounter) {
+      lightboxCounter.textContent = `${currentLightboxIndex + 1} / ${visibleItems.length}`;
+    }
     if (lightboxTitle) lightboxTitle.textContent = item.title;
     if (lightboxDesc) lightboxDesc.textContent = item.description;
+
+    const showNav = visibleItems.length > 1;
+    if (lightboxPrev) lightboxPrev.style.display = showNav ? 'flex' : 'none';
+    if (lightboxNext) lightboxNext.style.display = showNav ? 'flex' : 'none';
 
     lightbox.classList.add('active');
     lightbox.setAttribute('aria-hidden', 'false');
