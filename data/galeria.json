@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T19:45:28.456Z",
+  "updatedAt": "2026-12-05T20:37:06.391Z",
   "categories": [
     {
       "id": "fineline",
@@ -18,9 +18,24 @@
       "label": "Piercing",
       "badge": "Piercing",
       "service": "Piercing"
+    },
+    {
+      "id": "teste",
+      "label": "Teste",
+      "badge": "Teste",
+      "service": "Tatuagem"
     }
   ],
   "items": [
+    {
+      "id": "teste-4437",
+      "title": "Teste",
+      "category": "fineline",
+      "service": "Tatuagem",
+      "image": "assets/galeria/teste-8553.jpg",
+      "alt": "Teste",
+      "description": "Testando"
+    },
     {
       "id": "floral-folhagens",
       "title": "Floral & Folhagens",
