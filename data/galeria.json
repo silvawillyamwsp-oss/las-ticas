@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T11:58:46.244Z",
+  "updatedAt": "2026-12-05T12:00:02.801Z",
   "categories": [
     {
       "id": "fineline",
@@ -27,6 +27,15 @@
     }
   ],
   "items": [
+    {
+      "id": "teste-5-4255",
+      "title": "Teste 5",
+      "category": "teste-4",
+      "service": "Tatuagem",
+      "image": "assets/galeria/teste-5.jpg",
+      "alt": "Teste 5",
+      "description": "Teste 5"
+    },
     {
       "id": "teste-4-3819",
       "title": "Teste 4",
