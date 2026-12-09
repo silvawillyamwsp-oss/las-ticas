@@ -4,8 +4,17 @@
   const AUTH_KEY = 'lasticas_admin_auth_v1';
   const PASS_KEY = 'lasticas_admin_pass_v1';
   const DATA_KEY = 'lasticas_galeria_data_v1';
+  const GIST_TOKEN_KEY = 'lasticas_gist_token_v1';
   const ADMIN_PASS = 'lasticas2026';
-  const PUBLISH_ENDPOINT = '/.netlify/functions/publish';
+
+  // Configuração Cloudinary
+  const CLOUDINARY_CLOUD_NAME = 'bkgyh0p3';
+  const CLOUDINARY_UPLOAD_PRESET = 'lasticas_unsigned';
+  const CLOUDINARY_FOLDER = 'las-ticas/galeria';
+
+  // Configuração GitHub Gist
+  const GITHUB_GIST_ID = '82731b403c55fdda7db762575f5bf26b';
+  const GITHUB_GIST_FILENAME = 'galeria.json';
 
   const DEFAULT_CATEGORIES = [
     { id: 'fineline', label: 'Fine Line & Floral', badge: 'Fine Line', service: 'Tatuagem' },
@@ -19,84 +28,76 @@
       title: 'Floral & Folhagens',
       category: 'fineline',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-floral.jpg',
+      image: 'assets/galeria/floral-folhagens-2040.jpg',
       alt: 'Tatuagem floral no braço',
-      description: 'Composição orgânica com traços delicados.',
-      pendingFile: null
+      description: 'Composição orgânica com traços delicados.'
     },
     {
       id: 'daith-coracao-helix',
       title: 'Daith Coração & Helix',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-daith.jpg',
+      image: 'assets/galeria/daith-coracao-helix-7067.jpg',
       alt: 'Piercing daith coração e helix',
-      description: 'Perfuração auricular com joia em formato de coração e argola.',
-      pendingFile: null
+      description: 'Perfuração auricular com joia em formato de coração e argola.'
     },
     {
       id: 'ilustracao-sombras',
       title: 'Ilustração & Sombras',
       category: 'blackwork',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-mulan.jpg',
+      image: 'assets/galeria/ilustracao-sombras-6681.jpg',
       alt: 'Tatuagem estilo ilustração sombreada',
-      description: 'Traço marcante com sombreado expressivo.',
-      pendingFile: null
+      description: 'Traço marcante com sombreado expressivo.'
     },
     {
       id: 'septo-medusa',
       title: 'Septo & Medusa',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-septo.jpg',
+      image: 'assets/galeria/septo-medusa-2600.jpg',
       alt: 'Piercing no septo e medusa',
-      description: 'Combinação facial com joias delicadas.',
-      pendingFile: null
+      description: 'Combinação facial com joias delicadas.'
     },
     {
       id: 'mandala-simetrica',
       title: 'Mandala Simétrica',
       category: 'blackwork',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-mandala.jpg',
+      image: 'assets/galeria/mandala-simetrica-4151.jpg',
       alt: 'Tatuagem de mandala no braço',
-      description: 'Detalhes geométricos e preenchimento em preto.',
-      pendingFile: null
+      description: 'Detalhes geométricos e preenchimento em preto.'
     },
     {
       id: 'serpente-flores',
       title: 'Serpente & Flores',
       category: 'fineline',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-serpente.jpg',
+      image: 'assets/galeria/serpente-flores-6829.jpg',
       alt: 'Tatuagem de serpente com flores',
-      description: 'Movimento, traço fino e contraste equilibrado.',
-      pendingFile: null
+      description: 'Movimento, traço fino e contraste equilibrado.'
     },
     {
       id: 'piercing-umbigo',
       title: 'Piercing no Umbigo',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-umbigo.jpg',
+      image: 'assets/logo-lasticas.jpg',
       alt: 'Piercing no umbigo',
-      description: 'Joia delicada com ponto de brilho.',
-      pendingFile: null
+      description: 'Joia delicada com ponto de brilho.'
     },
     {
       id: 'composicao-auricular',
       title: 'Composição Auricular',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-orelha.jpg',
+      image: 'assets/galeria/composicao-auricular-6004.jpg',
       alt: 'Composição de piercings na orelha',
-      description: 'Argolas e pontos de luz para o dia a dia.',
-      pendingFile: null
+      description: 'Argolas e pontos de luz para o dia a dia.'
     }
   ];
 
-  // IDs exatos do admin.html
+  // IDs do admin.html
   const loginSection = document.getElementById('loginSection');
   const dashboardSection = document.getElementById('dashboardSection');
   const loginForm = document.getElementById('loginForm');
@@ -127,8 +128,8 @@
     categories: [...DEFAULT_CATEGORIES],
     items: [...DEFAULT_ITEMS]
   };
-  let pendingImageBase64 = null;
-  let generatedImagePath = 'assets/galeria/nova-arte.jpg';
+  let selectedFileObj = null;
+  let uploadedCloudinaryUrl = '';
 
   function slugify(text) {
     return (
@@ -149,7 +150,41 @@
       .replace(/"/g, '&quot;');
   }
 
-  // Mensagem centralizada no meio da tela
+  function applyCloudinaryTransforms(url, transforms = 'f_auto,q_auto') {
+    const clean = String(url || '').trim();
+    if (!clean) return '';
+    if (!clean.includes('res.cloudinary.com') || !clean.includes('/image/upload/')) {
+      return clean;
+    }
+    if (clean.includes(`/image/upload/${transforms}/`)) {
+      return clean;
+    }
+    return clean.replace('/image/upload/', `/image/upload/${transforms}/`);
+  }
+
+  function getStoredGistToken() {
+    try {
+      return (localStorage.getItem(GIST_TOKEN_KEY) || sessionStorage.getItem(GIST_TOKEN_KEY) || '').trim();
+    } catch {
+      return '';
+    }
+  }
+
+  function setStoredGistToken(token) {
+    const clean = String(token || '').trim();
+    try {
+      if (clean) {
+        localStorage.setItem(GIST_TOKEN_KEY, clean);
+        sessionStorage.setItem(GIST_TOKEN_KEY, clean);
+      } else {
+        localStorage.removeItem(GIST_TOKEN_KEY);
+        sessionStorage.removeItem(GIST_TOKEN_KEY);
+      }
+    } catch {
+      // Ignora erro de armazenamento
+    }
+  }
+
   function showCenterAlert(message, type = 'success', duration = 3200) {
     let backdrop = document.getElementById('centerAlertBackdrop');
     if (!backdrop) {
@@ -162,9 +197,7 @@
       box.className = 'center-alert-box';
 
       backdrop.appendChild(box);
-      backdrop.addEventListener('click', () => {
-        backdrop.classList.remove('show');
-      });
+      backdrop.addEventListener('click', () => backdrop.classList.remove('show'));
       document.body.appendChild(backdrop);
     }
 
@@ -176,9 +209,7 @@
 
     backdrop.classList.add('show');
     clearTimeout(backdrop._timer);
-    backdrop._timer = setTimeout(() => {
-      backdrop.classList.remove('show');
-    }, duration);
+    backdrop._timer = setTimeout(() => backdrop.classList.remove('show'), duration);
   }
 
   function showStatus(message, isError = false) {
@@ -233,7 +264,9 @@
           const catId = validCatIds.has(item.category) ? item.category : fallbackCat;
           const catObj = categories.find((c) => c.id === catId);
           const slug = slugify(item.title || `foto-${idx + 1}`);
-          const image = String(item.image || `assets/galeria/${slug}.jpg`).trim();
+          const image = applyCloudinaryTransforms(
+            String(item.image || `assets/galeria/${slug}.jpg`).trim()
+          );
           return {
             id: String(item.id || `${slug}-${idx + 1}`),
             title: String(item.title || 'Sem título').trim(),
@@ -241,8 +274,7 @@
             service: item.service || catObj?.service || 'Tatuagem',
             image,
             alt: String(item.alt || item.title || 'Foto da galeria LAS TICAS').trim(),
-            description: String(item.description || '').trim(),
-            pendingFile: null
+            description: String(item.description || '').trim()
           };
         })
       : [...DEFAULT_ITEMS];
@@ -250,13 +282,17 @@
     return { categories, items };
   }
 
+  function buildPayload() {
+    return {
+      updatedAt: new Date().toISOString(),
+      categories: state.categories,
+      items: state.items
+    };
+  }
+
   function saveLocalState() {
     try {
-      const serializable = {
-        categories: state.categories,
-        items: state.items.map(({ pendingFile, ...rest }) => rest)
-      };
-      localStorage.setItem(DATA_KEY, JSON.stringify(serializable));
+      localStorage.setItem(DATA_KEY, JSON.stringify(buildPayload()));
     } catch {
       // Ignora erro de armazenamento local
     }
@@ -269,7 +305,7 @@
         state = normalizeState(JSON.parse(saved));
         return;
       } catch {
-        // Segue para tentar carregar data/galeria.json
+        // Segue para galeria.json local
       }
     }
 
@@ -282,7 +318,7 @@
         return;
       }
     } catch {
-      // Fallback para dados padrão
+      // Fallback padrão
     }
 
     state = normalizeState({ categories: DEFAULT_CATEGORIES, items: DEFAULT_ITEMS });
@@ -330,7 +366,7 @@
     state.items.splice(targetIdx, 0, moved);
     saveLocalState();
     renderCategoriesContainer();
-    showStatus('Ordem das fotos atualizada. Clique em "Publicar Online" para aplicar no site.');
+    showStatus('Ordem atualizada localmente. Clique em "Publicar Online" para atualizar o Gist sem deploy.');
     showCenterAlert('ORDEM ATUALIZADA!', 'success', 2000);
   }
 
@@ -345,16 +381,13 @@
           ? catItems
               .map((item) => {
                 const globalIdx = state.items.findIndex((i) => i.id === item.id);
-                const imgSrc = item.pendingFile
-                  ? `data:image/jpeg;base64,${item.pendingFile}`
-                  : item.image;
                 const isFirst = globalIdx === 0;
                 const isLast = globalIdx === state.items.length - 1;
 
                 return `
                   <div class="admin-item" data-id="${escapeHtml(item.id)}">
                     <div class="admin-item-info">
-                      <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(item.alt)}" class="admin-thumb" loading="lazy" onerror="this.src='assets/logo-lasticas.jpg'" />
+                      <img src="${escapeHtml(item.image)}" alt="${escapeHtml(item.alt)}" class="admin-thumb" loading="lazy" onerror="this.src='assets/logo-lasticas.jpg'" />
                       <div class="admin-item-meta">
                         <h3 class="admin-item-title">#${globalIdx + 1} • ${escapeHtml(item.title)}</h3>
                         ${item.description ? `<p class="admin-item-desc">${escapeHtml(item.description)}</p>` : ''}
@@ -388,14 +421,91 @@
       .join('');
   }
 
-  function updateAutoImagePath() {
-    const hasFile = Boolean(itemFileInput?.files?.length);
-    const isEditing = Boolean(editIdInput?.value);
-    if (!hasFile && !isEditing) {
-      const slug = slugify(itemTitleInput?.value || 'nova-arte');
-      generatedImagePath = `assets/galeria/${slug}.jpg`;
-      if (itemImageInput) {
-        itemImageInput.value = generatedImagePath;
+  async function uploadToCloudinary(file, titleText) {
+    const formData = new FormData();
+    const rawName = String(file?.name || 'foto-ios').replace(/\.[^.]+$/, '');
+    const extMatch = String(file?.name || '').match(/\.([a-zA-Z0-9]+)$/);
+    const ext = extMatch ? extMatch[1].toLowerCase() : '';
+    const safeFileName = `${slugify(rawName || 'foto')}${ext ? `.${ext}` : ''}`;
+
+    formData.append('file', file, safeFileName);
+    formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+    if (CLOUDINARY_FOLDER) {
+      formData.append('folder', CLOUDINARY_FOLDER);
+    }
+    const baseName = `${slugify(titleText || rawName || 'foto')}-${Date.now().toString().slice(-5)}`;
+    formData.append('public_id', baseName);
+
+    const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(CLOUDINARY_CLOUD_NAME)}/image/upload`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      body: formData
+    });
+
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.secure_url) {
+      throw new Error(data.error?.message || `Falha no upload Cloudinary (${res.status}).`);
+    }
+
+    return applyCloudinaryTransforms(data.secure_url, 'f_auto,q_auto');
+  }
+
+  async function publishToGist() {
+    const jsonText = JSON.stringify(buildPayload(), null, 2);
+
+    let token = getStoredGistToken();
+    if (!token) {
+      token = (
+        prompt('Informe seu GitHub Token (escopo gist) — ele será salvo neste dispositivo:') || ''
+      ).trim();
+      if (!token) {
+        showCenterAlert('ATUALIZAÇÃO CANCELADA.', 'error', 2200);
+        return;
+      }
+      setStoredGistToken(token);
+    }
+
+    if (publishOnlineBtn) {
+      publishOnlineBtn.disabled = true;
+      publishOnlineBtn.textContent = 'Publicando...';
+    }
+    showStatus('Atualizando galeria no GitHub Gist...');
+
+    try {
+      const res = await fetch(`https://api.github.com/gists/${encodeURIComponent(GITHUB_GIST_ID)}`, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          files: {
+            [GITHUB_GIST_FILENAME]: {
+              content: jsonText
+            }
+          }
+        })
+      });
+
+      if (!res.ok) {
+        if (res.status === 401 || res.status === 403) {
+          setStoredGistToken('');
+        }
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || `Erro ao atualizar Gist (${res.status}).`);
+      }
+
+      setStoredGistToken(token);
+      showStatus('Galeria publicada no Gist sem disparar deploy na Netlify!');
+      showCenterAlert('GIST ATUALIZADO!', 'success', 3200);
+    } catch (err) {
+      showStatus(`Erro no Gist: ${err.message}`, true);
+      showCenterAlert(`ERRO: ${err.message}`, 'error', 4000);
+    } finally {
+      if (publishOnlineBtn) {
+        publishOnlineBtn.disabled = false;
+        publishOnlineBtn.textContent = 'Publicar Online';
       }
     }
   }
@@ -403,117 +513,11 @@
   function resetItemForm() {
     if (editIdInput) editIdInput.value = '';
     galleryForm?.reset();
-    pendingImageBase64 = null;
+    selectedFileObj = null;
+    uploadedCloudinaryUrl = '';
     if (formHeading) formHeading.textContent = 'Adicionar Nova Foto';
     if (cancelEditBtn) cancelEditBtn.style.display = 'none';
-    updateAutoImagePath();
-  }
-
-  function fileToJpegBase64(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const maxDim = 1600;
-          let { width, height } = img;
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
-          resolve(dataUrl.split(',')[1] || '');
-        };
-        img.onerror = reject;
-        img.src = reader.result;
-      };
-      reader.onerror = reject;
-      reader.readAsDataURL(file);
-    });
-  }
-
-  function getActivePassword() {
-    return sessionStorage.getItem(PASS_KEY) || adminPasswordInput?.value || ADMIN_PASS;
-  }
-
-  async function publishToServer() {
-    const password = getActivePassword();
-    if (!password) {
-      showCenterAlert('SESSÃO EXPIRADA. FAÇA LOGIN NOVAMENTE.', 'error');
-      return;
-    }
-
-    const filesToUpload = [];
-    for (const item of state.items) {
-      if (item.pendingFile) {
-        filesToUpload.push({
-          path: item.image,
-          contentBase64: item.pendingFile
-        });
-      }
-    }
-
-    const payload = {
-      updatedAt: new Date().toISOString(),
-      categories: state.categories,
-      items: state.items.map(({ pendingFile, ...rest }) => rest)
-    };
-
-    const jsonString = JSON.stringify(payload, null, 2);
-    const jsonBase64 = btoa(unescape(encodeURIComponent(jsonString)));
-
-    filesToUpload.push({
-      path: 'data/galeria.json',
-      contentBase64: jsonBase64
-    });
-
-    if (publishOnlineBtn) {
-      publishOnlineBtn.disabled = true;
-      publishOnlineBtn.textContent = 'Publicando...';
-    }
-    showStatus('Enviando alterações para o GitHub e Netlify...');
-
-    try {
-      const res = await fetch(PUBLISH_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          password,
-          commitMessage: 'Atualiza galeria, categorias e ordem via painel LAS TICAS',
-          files: filesToUpload
-        })
-      });
-
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        throw new Error(data.error || `Erro na publicação (${res.status}).`);
-      }
-
-      state.items = state.items.map((item) => ({ ...item, pendingFile: null }));
-      saveLocalState();
-      renderCategoriesContainer();
-
-      showStatus('NOVA IMAGEM ADICIONADA');
-      showCenterAlert('NOVA IMAGEM ADICIONADA', 'success', 3500);
-    } catch (err) {
-      showStatus(`Erro ao publicar: ${err.message}`, true);
-      showCenterAlert(`ERRO: ${err.message}`, 'error', 4200);
-    } finally {
-      if (publishOnlineBtn) {
-        publishOnlineBtn.disabled = false;
-        publishOnlineBtn.textContent = 'Publicar Online';
-      }
-    }
+    if (itemImageInput) itemImageInput.value = '';
   }
 
   function unlockDashboard(passwordUsed) {
@@ -530,7 +534,6 @@
     hideStatus();
     renderCategoriesUI();
     renderCategoriesContainer();
-    updateAutoImagePath();
   }
 
   function exitPanel() {
@@ -539,7 +542,6 @@
     window.location.href = 'index.html';
   }
 
-  // Login e Sair
   loginForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const typed = (adminPasswordInput?.value || '').trim();
@@ -555,7 +557,6 @@
 
   logoutBtn?.addEventListener('click', exitPanel);
 
-  // Adicionar, Editar e Excluir Categorias
   categoryForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     const label = (newCategoryNameInput?.value || '').trim();
@@ -578,7 +579,7 @@
     renderCategoriesUI();
     renderCategoriesContainer();
     categoryForm.reset();
-    showStatus(`Categoria "${label}" adicionada. Clique em "Publicar Online" para salvar no site.`);
+    showStatus(`Categoria "${label}" salva localmente. Clique em "Publicar Online" para atualizar o Gist.`);
     showCenterAlert('CATEGORIA ADICIONADA!', 'success', 2400);
   });
 
@@ -599,7 +600,7 @@
       saveLocalState();
       renderCategoriesUI();
       renderCategoriesContainer();
-      showStatus(`Categoria atualizada para "${trimmed}". Clique em "Publicar Online".`);
+      showStatus(`Categoria atualizada para "${trimmed}". Clique em "Publicar Online" para atualizar o Gist.`);
       showCenterAlert('CATEGORIA ATUALIZADA!', 'success', 2400);
       return;
     }
@@ -634,30 +635,37 @@
       saveLocalState();
       renderCategoriesUI();
       renderCategoriesContainer();
-      showStatus('Categoria excluída. Clique em "Publicar Online" para salvar no site.');
+      showStatus('Categoria excluída localmente. Clique em "Publicar Online" para atualizar o Gist.');
       showCenterAlert('CATEGORIA EXCLUÍDA!', 'success', 2400);
     }
   });
 
-  // Formulário de Adicionar / Editar Foto
-  itemTitleInput?.addEventListener('input', updateAutoImagePath);
-
   itemFileInput?.addEventListener('change', async (e) => {
     const file = e.target.files?.[0];
-    if (!file) return;
+    if (!file) {
+      selectedFileObj = null;
+      return;
+    }
+
+    selectedFileObj = file;
     try {
-      pendingImageBase64 = await fileToJpegBase64(file);
-      const slug = slugify(itemTitleInput?.value || file.name.replace(/\.[^.]+$/, ''));
-      const suffix = Date.now().toString().slice(-4);
-      generatedImagePath = `assets/galeria/${slug}-${suffix}.jpg`;
-      if (itemImageInput) itemImageInput.value = generatedImagePath;
-      showStatus('Imagem carregada em .jpg. Clique em "Salvar Foto" e depois em "Publicar Online".');
-    } catch {
-      showCenterAlert('ERRO AO CARREGAR A IMAGEM.', 'error', 2600);
+      if (saveItemBtn) saveItemBtn.disabled = true;
+      showStatus('Enviando imagem para o Cloudinary...');
+      const url = await uploadToCloudinary(file, itemTitleInput?.value || file.name);
+      uploadedCloudinaryUrl = url;
+      selectedFileObj = null;
+      if (itemImageInput) itemImageInput.value = url;
+      showStatus('Imagem enviada ao Cloudinary com f_auto,q_auto. Clique em "Salvar Foto".');
+      showCenterAlert('UPLOAD CONCLUÍDO!', 'success', 2200);
+    } catch (err) {
+      showStatus(`Erro no upload: ${err.message}`, true);
+      showCenterAlert(`ERRO: ${err.message}`, 'error', 3600);
+    } finally {
+      if (saveItemBtn) saveItemBtn.disabled = false;
     }
   });
 
-  galleryForm?.addEventListener('submit', (e) => {
+  galleryForm?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const title = (itemTitleInput?.value || '').trim();
     if (!title) {
@@ -665,64 +673,76 @@
       return;
     }
 
-    const catId = itemCategorySelect?.value || state.categories[0]?.id;
-    const catObj = state.categories.find((c) => c.id === catId) || state.categories[0];
-    const slug = slugify(title);
-    const rawPath = (
-      itemImageInput?.value ||
-      generatedImagePath ||
-      `assets/galeria/${slug}.jpg`
-    ).trim();
-    const finalPath = rawPath.replace(/\.[^/.]+$/, '.jpg');
-    const desc = (itemDescInput?.value || '').trim();
-    const editingId = editIdInput?.value || '';
+    try {
+      if (saveItemBtn) saveItemBtn.disabled = true;
 
-    if (editingId) {
-      const idx = state.items.findIndex((i) => i.id === editingId);
-      if (idx !== -1) {
+      if (selectedFileObj && !uploadedCloudinaryUrl) {
+        showStatus('Enviando imagem para o Cloudinary...');
+        uploadedCloudinaryUrl = await uploadToCloudinary(selectedFileObj, title);
+        selectedFileObj = null;
+      }
+
+      const catId = itemCategorySelect?.value || state.categories[0]?.id;
+      const catObj = state.categories.find((c) => c.id === catId) || state.categories[0];
+      const slug = slugify(title);
+      const editingId = editIdInput?.value || '';
+      const existingItem = editingId ? state.items.find((i) => i.id === editingId) : null;
+
+      const rawImage =
+        uploadedCloudinaryUrl ||
+        itemImageInput?.value ||
+        existingItem?.image ||
+        `assets/galeria/${slug}.jpg`;
+      const finalImage = applyCloudinaryTransforms(rawImage.trim());
+      const desc = (itemDescInput?.value || '').trim();
+
+      if (existingItem) {
+        const idx = state.items.findIndex((i) => i.id === editingId);
         state.items[idx] = {
-          ...state.items[idx],
+          ...existingItem,
           title,
           category: catObj.id,
           service: catObj.service,
-          image: finalPath,
+          image: finalImage,
           alt: title,
-          description: desc,
-          pendingFile: pendingImageBase64 || state.items[idx].pendingFile || null
+          description: desc
         };
         saveLocalState();
         renderCategoriesUI();
         renderCategoriesContainer();
         resetItemForm();
-        showStatus('Foto editada. Clique em "Publicar Online" para enviar ao site.');
+        showStatus('Foto atualizada localmente. Clique em "Publicar Online" para atualizar o Gist.');
         showCenterAlert('FOTO ATUALIZADA!', 'success', 2600);
         return;
       }
+
+      const newItem = {
+        id: `${slug}-${Date.now().toString().slice(-4)}`,
+        title,
+        category: catObj.id,
+        service: catObj.service,
+        image: finalImage,
+        alt: title,
+        description: desc
+      };
+
+      state.items.unshift(newItem);
+      saveLocalState();
+      renderCategoriesUI();
+      renderCategoriesContainer();
+      resetItemForm();
+      showStatus('Foto adicionada localmente. Clique em "Publicar Online" para atualizar o Gist sem deploy.');
+      showCenterAlert('NOVA IMAGEM ADICIONADA', 'success', 2800);
+    } catch (err) {
+      showStatus(`Erro ao salvar foto: ${err.message}`, true);
+      showCenterAlert(`ERRO: ${err.message}`, 'error', 3600);
+    } finally {
+      if (saveItemBtn) saveItemBtn.disabled = false;
     }
-
-    const newItem = {
-      id: `${slug}-${Date.now().toString().slice(-4)}`,
-      title,
-      category: catObj.id,
-      service: catObj.service,
-      image: finalPath,
-      alt: title,
-      description: desc,
-      pendingFile: pendingImageBase64 || null
-    };
-
-    state.items.unshift(newItem);
-    saveLocalState();
-    renderCategoriesUI();
-    renderCategoriesContainer();
-    resetItemForm();
-    showStatus('Foto salva localmente. Clique em "Publicar Online" para publicar no site.');
-    showCenterAlert('NOVA IMAGEM ADICIONADA', 'success', 2800);
   });
 
   cancelEditBtn?.addEventListener('click', resetItemForm);
 
-  // Ações nos itens (↑ / ↓, Editar, Excluir)
   categoriesContainer?.addEventListener('click', (e) => {
     const upBtn = e.target.closest('[data-move-up]');
     if (upBtn) {
@@ -747,8 +767,8 @@
       if (itemTitleInput) itemTitleInput.value = item.title;
       if (itemImageInput) itemImageInput.value = item.image;
       if (itemDescInput) itemDescInput.value = item.description;
-      generatedImagePath = item.image;
-      pendingImageBase64 = item.pendingFile || null;
+      uploadedCloudinaryUrl = item.image;
+      selectedFileObj = null;
 
       if (formHeading) formHeading.textContent = `Editando: ${item.title}`;
       if (cancelEditBtn) cancelEditBtn.style.display = 'inline-flex';
@@ -768,19 +788,13 @@
       saveLocalState();
       renderCategoriesUI();
       renderCategoriesContainer();
-      showStatus('Foto excluída. Clique em "Publicar Online" para salvar no site.');
+      showStatus('Foto removida localmente. Clique em "Publicar Online" para atualizar o Gist.');
       showCenterAlert('FOTO EXCLUÍDA!', 'success', 2400);
     }
   });
 
-  // Baixar JSON e Publicar Online
   downloadJsonBtn?.addEventListener('click', () => {
-    const exportObj = {
-      updatedAt: new Date().toISOString(),
-      categories: state.categories,
-      items: state.items.map(({ pendingFile, ...rest }) => rest)
-    };
-    const blob = new Blob([JSON.stringify(exportObj, null, 2)], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(buildPayload(), null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
@@ -789,9 +803,8 @@
     URL.revokeObjectURL(url);
   });
 
-  publishOnlineBtn?.addEventListener('click', publishToServer);
+  publishOnlineBtn?.addEventListener('click', publishToGist);
 
-  // Restaura sessão se já estiver logado
   (async () => {
     if (sessionStorage.getItem(AUTH_KEY) === '1') {
       await loadInitialState();

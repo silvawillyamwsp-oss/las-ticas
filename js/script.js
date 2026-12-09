@@ -1,10 +1,13 @@
 (() => {
   'use strict';
 
-  const WHATSAPP_NUMBER = '551146474532';
+  const WHATSAPP_TATTOO_NUMBER = '551146474532';
+  const WHATSAPP_PIERCING_NUMBER = '5511940626967';
+  const GIST_RAW_URL =
+    'https://gist.githubusercontent.com/silvawillyamwsp-oss/82731b403c55fdda7db762575f5bf26b/raw/galeria.json';
   const DATA_URL = 'data/galeria.json';
   const FALLBACK_IMAGE = 'assets/logo-lasticas.jpg';
-  const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'svg', 'bmp'];
+  const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'heic', 'heif', 'svg', 'bmp'];
 
   const DEFAULT_CATEGORIES = [
     { id: 'fineline', label: 'Fine Line & Floral', badge: 'Fine Line', service: 'Tatuagem' },
@@ -18,7 +21,7 @@
       title: 'Floral & Folhagens',
       category: 'fineline',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-floral.jpg',
+      image: 'assets/galeria/floral-folhagens-2040.jpg',
       alt: 'Tatuagem floral no braço',
       description: 'Composição orgânica com traços delicados.'
     },
@@ -27,7 +30,7 @@
       title: 'Daith Coração & Helix',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-daith.jpg',
+      image: 'assets/galeria/daith-coracao-helix-7067.jpg',
       alt: 'Piercing daith coração e helix',
       description: 'Perfuração auricular com joia em formato de coração e argola.'
     },
@@ -36,7 +39,7 @@
       title: 'Ilustração & Sombras',
       category: 'blackwork',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-mulan.jpg',
+      image: 'assets/galeria/ilustracao-sombras-6681.jpg',
       alt: 'Tatuagem estilo ilustração sombreada',
       description: 'Traço marcante com sombreado expressivo.'
     },
@@ -45,7 +48,7 @@
       title: 'Septo & Medusa',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-septo.jpg',
+      image: 'assets/galeria/septo-medusa-2600.jpg',
       alt: 'Piercing no septo e medusa',
       description: 'Combinação facial com joias delicadas.'
     },
@@ -54,7 +57,7 @@
       title: 'Mandala Simétrica',
       category: 'blackwork',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-mandala.jpg',
+      image: 'assets/galeria/mandala-simetrica-4151.jpg',
       alt: 'Tatuagem de mandala no braço',
       description: 'Detalhes geométricos e preenchimento em preto.'
     },
@@ -63,7 +66,7 @@
       title: 'Serpente & Flores',
       category: 'fineline',
       service: 'Tatuagem',
-      image: 'assets/galeria/tattoo-serpente.jpg',
+      image: 'assets/galeria/serpente-flores-6829.jpg',
       alt: 'Tatuagem de serpente com flores',
       description: 'Movimento, traço fino e contraste equilibrado.'
     },
@@ -72,7 +75,7 @@
       title: 'Piercing no Umbigo',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-umbigo.jpg',
+      image: 'assets/logo-lasticas.jpg',
       alt: 'Piercing no umbigo',
       description: 'Joia delicada com ponto de brilho.'
     },
@@ -81,7 +84,7 @@
       title: 'Composição Auricular',
       category: 'piercing',
       service: 'Piercing',
-      image: 'assets/galeria/piercing-orelha.jpg',
+      image: 'assets/galeria/composicao-auricular-6004.jpg',
       alt: 'Composição de piercings na orelha',
       description: 'Argolas e pontos de luz para o dia a dia.'
     }
@@ -135,6 +138,18 @@
     });
   });
 
+  function getWhatsappNumberForService(servicoText) {
+    const normalized = String(servicoText || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase();
+
+    if (normalized.includes('piercing')) {
+      return WHATSAPP_PIERCING_NUMBER;
+    }
+    return WHATSAPP_TATTOO_NUMBER;
+  }
+
   // Envio do formulário para o WhatsApp
   const whatsappForm = document.getElementById('whatsappForm');
   whatsappForm?.addEventListener('submit', (e) => {
@@ -142,6 +157,7 @@
     const nome = (document.getElementById('nome')?.value || '').trim();
     const servico = (servicoSelect?.value || 'Tatuagem').trim();
     const detalhes = (detalhesTextarea?.value || '').trim();
+    const targetNumber = getWhatsappNumberForService(servico);
 
     const lines = [
       'Olá! Vim pelo site da *LAS TICAS Tattoo & Piercing*.',
@@ -150,7 +166,7 @@
       detalhes ? `*Detalhes:* ${detalhes}` : ''
     ].filter(Boolean);
 
-    const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(lines.join('\n'))}`;
+    const url = `https://wa.me/${targetNumber}?text=${encodeURIComponent(lines.join('\n'))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   });
 
@@ -413,15 +429,29 @@
     closeLightbox();
   });
 
+  function withCacheBust(url) {
+    const clean = String(url || '').trim();
+    if (!clean) return '';
+    return `${clean}${clean.includes('?') ? '&' : '?'}t=${Date.now()}`;
+  }
+
   async function loadPublicGallery() {
-    try {
-      const res = await fetch(`${DATA_URL}?t=${Date.now()}`, { cache: 'no-store' });
-      if (res.ok) {
-        const json = await res.json();
-        galleryState = normalizeGalleryData(json);
+    const endpoints = [
+      withCacheBust(GIST_RAW_URL),
+      withCacheBust(DATA_URL)
+    ].filter(Boolean);
+
+    for (const endpoint of endpoints) {
+      try {
+        const res = await fetch(endpoint, { cache: 'no-store' });
+        if (res.ok) {
+          const json = await res.json();
+          galleryState = normalizeGalleryData(json);
+          break;
+        }
+      } catch {
+        // Tenta a próxima fonte se o Gist ou JSON local falhar
       }
-    } catch {
-      // Mantém dados padrão se offline ou em caso de erro de rede
     }
 
     renderFilters();
