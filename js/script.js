@@ -1,8 +1,8 @@
 (() => {
   'use strict';
 
-  const WHATSAPP_TATTOO_NUMBER = '551146474532';
-  const WHATSAPP_PIERCING_NUMBER = '5511940626967';
+  const WHATSAPP_TATTOO_NUMBER = '5511913286730';
+  const WHATSAPP_PIERCING_NUMBER = '5511951186414';
   const GIST_RAW_URL =
     'https://gist.githubusercontent.com/silvawillyamwsp-oss/82731b403c55fdda7db762575f5bf26b/raw/galeria.json';
   const DATA_URL = 'data/galeria.json';
