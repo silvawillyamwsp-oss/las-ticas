@@ -144,7 +144,11 @@
       .replace(/[\u0300-\u036f]/g, '')
       .toLowerCase();
 
-    if (normalized.includes('piercing')) {
+    if (
+      normalized.includes('piercing') ||
+      normalized.includes('troca') ||
+      normalized.includes('joia')
+    ) {
       return WHATSAPP_PIERCING_NUMBER;
     }
     return WHATSAPP_TATTOO_NUMBER;
