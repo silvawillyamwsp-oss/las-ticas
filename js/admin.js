@@ -248,20 +248,31 @@
   function normalizeState(raw) {
     const categories =
       Array.isArray(raw?.categories) && raw.categories.length
-        ? raw.categories.map((c) => ({
-            id: slugify(c.id || c.label),
-            label: String(c.label || c.id || 'Categoria').trim(),
-            badge: String(c.badge || c.label || 'Categoria').trim(),
-            service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
-          }))
+        ? raw.categories.map((c) => {
+            const label = String(c.label || c.id || 'Categoria').trim();
+            return {
+              id: slugify(c.id || label),
+              label,
+              badge: String(c.badge || label).trim(),
+              service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
+            };
+          })
         : [...DEFAULT_CATEGORIES];
 
-    const validCatIds = new Set(categories.map((c) => c.id));
+    const categoryBySlug = new Map();
+    categories.forEach((c) => {
+      categoryBySlug.set(c.id, c);
+      categoryBySlug.set(slugify(c.label), c);
+    });
+
     const fallbackCat = categories[0]?.id || 'fineline';
 
     const items = Array.isArray(raw?.items)
       ? raw.items.map((item, idx) => {
-          const catId = validCatIds.has(item.category) ? item.category : fallbackCat;
+          const rawCat = String(item.category || '').trim();
+          const matchedCat =
+            categoryBySlug.get(rawCat) || categoryBySlug.get(slugify(rawCat));
+          const catId = matchedCat ? matchedCat.id : fallbackCat;
           const catObj = categories.find((c) => c.id === catId);
           const slug = slugify(item.title || `foto-${idx + 1}`);
           const image = applyCloudinaryTransforms(

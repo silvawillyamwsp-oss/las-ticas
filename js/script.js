@@ -138,6 +138,30 @@
     });
   });
 
+  function normalizeTextKey(value) {
+    return String(value || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '');
+  }
+
+  function resolveCategoryId(rawCategory, categories) {
+    const raw = String(rawCategory || '').trim();
+    if (!raw) return '';
+
+    const normalizedRaw = normalizeTextKey(raw);
+    const matched = categories.find(
+      (c) =>
+        c.id === raw ||
+        normalizeTextKey(c.id) === normalizedRaw ||
+        normalizeTextKey(c.label) === normalizedRaw
+    );
+
+    return matched ? matched.id : normalizedRaw || raw;
+  }
+
   function getWhatsappNumberForService(servicoText) {
     const normalized = String(servicoText || '')
       .normalize('NFD')
@@ -271,19 +295,23 @@
   function normalizeGalleryData(raw) {
     const categories =
       Array.isArray(raw?.categories) && raw.categories.length
-        ? raw.categories.map((c) => ({
-            id: String(c.id || '').trim(),
-            label: String(c.label || c.id || 'Categoria').trim(),
-            badge: String(c.badge || c.label || 'Categoria').trim(),
-            service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
-          }))
+        ? raw.categories.map((c) => {
+            const label = String(c.label || c.id || 'Categoria').trim();
+            const id = normalizeTextKey(c.id || label) || String(c.id || '').trim();
+            return {
+              id,
+              label,
+              badge: String(c.badge || label).trim(),
+              service: c.service === 'Piercing' ? 'Piercing' : 'Tatuagem'
+            };
+          })
         : [...DEFAULT_CATEGORIES];
 
     const items = Array.isArray(raw?.items)
       ? raw.items.map((item, idx) => ({
           id: String(item.id || `item-${idx}`),
           title: String(item.title || 'Sem título').trim(),
-          category: String(item.category || '').trim(),
+          category: resolveCategoryId(item.category, categories),
           service: item.service === 'Piercing' ? 'Piercing' : 'Tatuagem',
           image: String(item.image || '').trim(),
           alt: String(item.alt || item.title || 'Foto da galeria LAS TICAS').trim(),
@@ -311,10 +339,14 @@
   function renderGallery() {
     if (!galleryGrid) return;
 
+    const activeKey = normalizeTextKey(activeFilter);
     visibleItems =
       activeFilter === 'all'
         ? [...galleryState.items]
-        : galleryState.items.filter((item) => item.category === activeFilter);
+        : galleryState.items.filter(
+            (item) =>
+              item.category === activeFilter || normalizeTextKey(item.category) === activeKey
+          );
 
     if (!visibleItems.length) {
       galleryGrid.innerHTML =
